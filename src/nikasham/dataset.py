@@ -10,6 +10,31 @@ import pandas as pd
 from .meta import AssetMeta, load_meta
 
 
+def sanitize(df: pd.DataFrame) -> pd.DataFrame:
+    """Make any DataFrame safe to check: text column names, no duplicate names, no list/dict cells, a flat index.
+    Returns the same object when nothing needed changing."""
+    out, changed = df, False
+    cols = [str(c) for c in df.columns]
+    seen: Dict[str, int] = {}
+    for i, c in enumerate(cols):
+        if c in seen:
+            seen[c] += 1; cols[i] = f"{c}_{seen[c]}"
+        else:
+            seen[c] = 0
+    if cols != list(df.columns) or df.columns.nlevels > 1:
+        out = out.copy(); out.columns = cols; changed = True
+    if out.index.nlevels > 1 or not out.index.is_unique:
+        out = (out if changed else out.copy()).reset_index(drop=True); changed = True
+    for c in out.columns:
+        s = out[c]
+        if s.dtype == object and len(s):
+            sample = s.dropna().head(200)
+            if any(isinstance(v, (list, dict, set, tuple, bytes, bytearray)) for v in sample):
+                if not changed: out = out.copy(); changed = True
+                out[c] = s.map(lambda v: v if v is None or isinstance(v, (str, int, float, bool)) or v != v else str(v))
+    return out
+
+
 class Dataset:
     """Wraps a pandas DataFrame with a name, metadata and optional reference data.
 
@@ -22,7 +47,7 @@ class Dataset:
                  total_rows: Optional[int] = None):
         if not isinstance(data, pd.DataFrame):
             raise TypeError("Dataset needs a pandas DataFrame; use Dataset.from_spark / from_snowpark / from_path")
-        self.df = data
+        self.df = sanitize(data)
         self.meta: AssetMeta = load_meta(metadata)
         self.name = self.meta.name or name
         self.references = references or {}

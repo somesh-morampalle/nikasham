@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Optional
 
+import numpy as np
 import pandas as pd
 from pandas.api import types as pdt
 
@@ -114,7 +115,9 @@ def detect_protection(values: List[str]) -> Optional[str]:
 def _as_text(s: pd.Series, limit=2000) -> List[str]:
     s = s.dropna()
     if len(s) > limit: s = s.sample(limit, random_state=0)
-    if pdt.is_float_dtype(s): s = s[s == s.round()].astype("int64")
+    if pdt.is_float_dtype(s):
+        s = s[np.isfinite(s)]
+        s = s[(s == s.round()) & (s.abs() < 9e18)].astype("int64")
     return [str(v).strip() for v in s if str(v).strip()]
 
 

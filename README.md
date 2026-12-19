@@ -2,9 +2,51 @@
 
 **Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
 
+## Quick start: three commands
+
+```bash
+pip install nikasham
+nikasham check customers.csv --use-case customers --regions EU --out report
+nikasham check data/ --out reports        # a whole folder: one report per table plus an overview
+```
+
+Or in Python, one line:
+
 ```python
 import nikasham as nk
 
+nk.check("customers.csv")                                     # score, grade and what to fix first
+nk.check(df, use_case="customers", regions=["EU"], export=True)  # with a starting point, writes report files
+nk.check_many("data/", export="reports")                      # every table in a folder
+```
+
+`check` learns sensible rules from your data, adds the ones for your use case, runs governance and privacy checks, and prints the few problems that matter, each with a hint on how to fix it. Nothing to configure.
+
+| You want | Use |
+|---|---|
+| The short version | `report.explain()` |
+| A to-do list of every problem, worst first | `report.todo()` |
+| Simple metrics for one table | `report.scorecard()` |
+| One row per table across a folder | `workspace.summary()` |
+| Files to share | `export=True` or `workspace.export("reports")` (html, xlsx, csv, json, md; a folder also gets `index.html`, `summary.xlsx`, `to_do.csv`) |
+| Starting points | `nk.use_cases()` or `nikasham use-cases` |
+
+Use cases: `customers`, `finance`, `healthcare` (adds the HIPAA pack), `hr`, `orders`, `marketing`. They look for columns by name, such as an order id that must be unique or a quantity that must be at least 1, so check the report to see which rules were added. A folder is matched to use cases by file and column names (`use_case="auto"`).
+
+Scores come from your data and the metadata you give. Privacy packs are a starting point, not legal advice.
+
+### Built to keep working
+- **Won't stop on odd data:** empty tables, duplicate or numeric column names, list cells and infinities are handled, and one broken rule or one bad table never stops the rest.
+- **Big tables:** checks a repeatable random sample (`max_rows`, default 500,000) and says so. `check_many(..., workers=4)` checks tables side by side. A 3-million-row customer table took about 7 seconds on a 2-core machine.
+- **Extendable:** `nk.register_use_case(...)`, or a plugin package with entry points. See [stability and extending](https://github.com/somesh-morampalle/nikasham/blob/main/docs/stability.md).
+- **Trend and AI-ready:** `history="runs.jsonl"` shows the change since the last run. `report.to_llm()` gives an assistant a compact summary.
+- **Stable:** a versioned JSON report schema, a deprecation policy, and CI on Python 3.9 to 3.13 including the oldest allowed dependencies.
+
+### More control
+
+Everything above sits on top of the full API:
+
+```python
 report = nk.run(df, nk.suggest_rules(df),
                 regions=["EU", "IN"],          # where your data subjects live -> picks GDPR and DPDP
                 storage_region="eastus")       # where the data sits -> cross-border check
@@ -14,6 +56,7 @@ report.export("out")                            # html, xlsx, csv, json, md
 
 ## Documentation
 - **[How-to guide](https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md):** step-by-step recipes, from a first run to CI gates, notebooks, custom rules and custom policy packs.
+- **[Stability and extending](https://github.com/somesh-morampalle/nikasham/blob/main/docs/stability.md):** what stays stable, the deprecation policy, plugins and custom use cases.
 - **[Architecture](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
 - **[Quickstart notebook](https://github.com/somesh-morampalle/nikasham/blob/main/examples/quickstart.ipynb):** the whole flow on sample data.
 
@@ -143,13 +186,16 @@ after.compare(before)             # score change, new failures, fixed checks
 
 ## Command line
 ```bash
+nikasham check customers.csv --use-case customers --regions EU --out report   # easiest
+nikasham check data/ --out reports --fail-under 80
+nikasham use-cases
 nikasham scan customers.csv
 nikasham suggest customers.csv -o suite.yaml
 nikasham run customers.csv --suite suite.yaml --meta meta.yaml --regions EU,IN --storage-region eastus --out report --fail-on-severity critical
 nikasham packs
 nikasham rules
 ```
-Exit code 1 makes it a CI gate.
+Exit code 1 makes it a CI gate (`check --fail-under`, `run --fail-under`, `run --fail-on-severity`).
 
 ## Limits
 - Spark and Snowflake tables are **sampled into pandas** (default 100,000 rows). Checks that need every row (exact uniqueness across billions of rows) are not pushed down to the engine yet.

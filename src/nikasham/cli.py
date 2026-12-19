@@ -16,12 +16,34 @@ def main(argv=None) -> int:
     r.add_argument("--formats", default="html,xlsx,csv,json,md"); r.add_argument("--governance", default="standard", choices=["basic", "standard", "strict", "none"])
     r.add_argument("--fail-under", type=float, default=None, help="exit 1 if the score is below this number")
     r.add_argument("--fail-on-severity", choices=["high", "critical"], default=None, help="exit 1 if any check of this severity or worse fails")
+    c = sub.add_parser("check", help="the easy way: check a file or a folder of files and say what to fix")
+    c.add_argument("data", help="a data file, or a folder of data files")
+    c.add_argument("--use-case", default=None, help="customers, finance, healthcare, hr, orders, marketing (folders: guessed from names)")
+    c.add_argument("--regions", default="", help="for example EU,IN"); c.add_argument("--out", default=None, help="folder for report files")
+    c.add_argument("--fail-under", type=float, default=None, help="exit 1 if the score is below this number")
+    sub.add_parser("use-cases", help="list the ready-made starting points")
     s = sub.add_parser("scan", help="list personal data found in a file"); s.add_argument("data")
     g = sub.add_parser("suggest", help="write a starter rule file for a dataset"); g.add_argument("data"); g.add_argument("-o", "--out", default="suite.yaml")
     sub.add_parser("packs", help="list policy packs")
     sub.add_parser("rules", help="list every built-in rule")
     a = ap.parse_args(argv)
 
+    if a.cmd == "use-cases":
+        from .usecases import use_cases
+        for _, u in use_cases().iterrows(): print(f"{u['use_case']:<11} {u['name']:<26} {u['what it checks']}")
+        return 0
+    if a.cmd == "check":
+        from pathlib import Path
+        from . import check, check_many
+        regions = [x for x in a.regions.split(",") if x]
+        try:
+            if Path(a.data).is_dir():
+                res = check_many(a.data, a.use_case or "auto", regions, export=a.out); scores = [r.score for _, r in res]
+            else:
+                res = check(a.data, a.use_case, regions, export=a.out); scores = [res.score]
+        except (ValueError, FileNotFoundError) as e:
+            print(f"nikasham: {e}", file=sys.stderr); return 2
+        return 1 if a.fail_under is not None and any(x < a.fail_under for x in scores) else 0
     if a.cmd == "rules":
         from .catalog import catalog
         print(catalog().to_string(index=False)); return 0

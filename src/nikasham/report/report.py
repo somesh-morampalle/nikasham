@@ -14,6 +14,9 @@ from pandas.api import types as pdt
 from ..model import PILLARS, WEIGHT, Result
 
 
+SCHEMA_VERSION = "1"  # bumps only when a field in to_dict()/JSON is removed or changes meaning; new fields do not bump it
+
+
 def _weighted(results: List[Result]):
     if not results: return None
     w = [WEIGHT[r.severity] for r in results]
@@ -137,7 +140,7 @@ class Report:
     def to_dict(self) -> Dict[str, Any]:
         ds = self.dataset
         return {
-            "meta": {"dataset": ds.name, "generated": str(self.generated), "rows": len(ds.df), "columns": ds.df.shape[1], "source": ds.source,
+            "meta": {"schema_version": SCHEMA_VERSION, "dataset": ds.name, "generated": str(self.generated), "rows": len(ds.df), "columns": ds.df.shape[1], "source": ds.source,
                      "sampled": ds.sampled, "total_rows": ds.total_rows, "regions": self.ctx.regions, "storage_region": self.ctx.storage_region,
                      "packs": [{"id": p.id, "name": p.name, "short": p.short, "reference": p.reference, "notes": p.notes} for p in self.packs]},
             "summary": self.summary(),
@@ -195,6 +198,45 @@ class Report:
         for k, c in self.charts(previous=previous).items():
             paths[k] = c.save(out_dir / f"{k}.{fmt}", dpi=dpi)
         return paths
+
+    # ---------------------------------------------------------------- plain English
+    def explain(self, top: int = 5, print_it: bool = True):
+        """The short version: score, grade and the problems to fix first, with a hint for each."""
+        from .. import plain
+        text = plain.summary_text(self, top)
+        if print_it: print(text)
+        return text
+
+    def todo(self) -> pd.DataFrame:
+        """Every failed check as a to-do list: severity, what is wrong, why, how to fix it. Worst first."""
+        from .. import plain
+        cols = ["severity", "area", "column", "policy", "title", "why", "fix"]
+        return pd.DataFrame(plain.findings(self), columns=cols)
+
+    def scorecard(self) -> pd.DataFrame:
+        """A short table of simple metrics for this table: scores, status and what each one means."""
+        from .. import plain
+        return plain.scorecard(self)
+
+    def save_history(self, path="nikasham_history.jsonl", tag: str = "") -> dict:
+        """Append this run's scores to a JSON-lines file, so later runs can show the trend. Returns the record."""
+        import json as _j
+        sm = self.summary()
+        rec = {"time": str(self.generated), "table": sm["dataset"], "tag": tag, "rows": sm["rows"], "score": sm["score"],
+               "by_domain": sm["by_domain"], "checks": sm["checks"], "failed": sm["checks_failed"],
+               "critical": sm["failed_by_severity"]["critical"], "version": __import__("nikasham").__version__}
+        with open(path, "a", encoding="utf-8") as f: f.write(_j.dumps(rec) + "\n")
+        return rec
+
+    def to_llm(self, top: int = 10) -> str:
+        """A compact, structured summary for AI assistants and agents: scores, then the to-do list as JSON lines."""
+        import json as _j
+        from .. import plain
+        sm = self.summary()
+        head = {"table": sm["dataset"], "rows": sm["rows"], "columns": sm["columns"], "trust_score": sm["score"],
+                "by_domain": sm["by_domain"], "checks_failed": sm["checks_failed"], "schema_version": SCHEMA_VERSION}
+        lines = [_j.dumps(head)] + [_j.dumps(f) for f in plain.findings(self, top)]
+        return "\n".join(lines)
 
     def show(self, height: int = 900):
         """Display the interactive dashboard in a notebook (Databricks, Fabric, Snowflake, Jupyter)."""
