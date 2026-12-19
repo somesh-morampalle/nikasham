@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+<title id="t">Nikasham architecture at a glance</title>
+<desc id="d">Your tables go through one front door, check or check_many, into an engine that runs quality, governance and privacy checks and produces one scored report with plain-English fixes and exports. Plugins and guards sit underneath.</desc>
+<defs>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#C9A24B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1200" height="640" fill="#0E0E10"/>
+<text x="48" y="58" font-size="30" font-weight="700" fill="#F4EFE6">Nikasham</text>
+<text x="208" y="58" font-size="18" fill="#C9A24B">the touchstone for your data</text>
+<text x="48" y="86" font-size="15" fill="#A8A29A">One call in, one trusted score and a list of fixes out.</text>
+
+<!-- column heads -->
+<g font-size="13" font-weight="700" letter-spacing="2" fill="#C9A24B">
+<text x="48" y="136">1  YOUR DATA</text><text x="318" y="136">2  FRONT DOOR</text><text x="588" y="136">3  ENGINE</text><text x="888" y="136">4  WHAT YOU GET</text></g>
+
+<!-- 1 data -->
+<g fill="#1A1A1D" stroke="#3A3A3F" stroke-width="1.5">
+<rect x="48" y="152" width="200" height="56" rx="10"/><rect x="48" y="220" width="200" height="56" rx="10"/>
+<rect x="48" y="288" width="200" height="56" rx="10"/><rect x="48" y="356" width="200" height="56" rx="10"/></g>
+<g fill="#F4EFE6" font-size="16" font-weight="600">
+<text x="64" y="177">Files and folders</text><text x="64" y="245">DataFrames</text><text x="64" y="313">Spark tables</text><text x="64" y="381">Snowpark tables</text></g>
+<g fill="#A8A29A" font-size="12.5">
+<text x="64" y="196">csv, parquet, xlsx, json</text><text x="64" y="264">pandas, any table</text><text x="64" y="332">sampled, stays in session</text><text x="64" y="400">sampled, stays in session</text></g>
+
+<!-- 2 front door -->
+<rect x="318" y="152" width="220" height="260" rx="14" fill="#C9A24B"/>
+<g fill="#0E0E10"><text x="338" y="190" font-size="21" font-weight="700">check()</text>
+<text x="338" y="216" font-size="21" font-weight="700">check_many()</text>
+<text x="338" y="242" font-size="21" font-weight="700">nikasham check</text>
+<text x="338" y="282" font-size="13.5">Learns rules from the data.</text>
+<text x="338" y="302" font-size="13.5">Adds your use case:</text>
+<text x="338" y="322" font-size="13.5">customers, finance, health,</text>
+<text x="338" y="342" font-size="13.5">hr, orders, marketing.</text>
+<text x="338" y="372" font-size="13.5">Picks laws from your regions.</text>
+<text x="338" y="396" font-size="13.5" font-weight="700">Never stops on odd data.</text></g>
+
+<!-- 3 engine -->
+<rect x="588" y="152" width="260" height="260" rx="14" fill="#1A1A1D" stroke="#C9A24B" stroke-width="1.5"/>
+<g font-size="15" font-weight="700" fill="#F4EFE6">
+<rect x="606" y="170" width="224" height="50" rx="8" fill="#26262A"/><text x="620" y="192">Quality</text><text x="620" y="211" font-size="12.5" font-weight="400" fill="#A8A29A">27 rules, 8 pillars</text>
+<rect x="606" y="230" width="224" height="50" rx="8" fill="#26262A"/><text x="620" y="252">Governance</text><text x="620" y="271" font-size="12.5" font-weight="400" fill="#A8A29A">owner, docs, retention, lineage</text>
+<rect x="606" y="290" width="224" height="50" rx="8" fill="#26262A"/><text x="620" y="312">Privacy</text><text x="620" y="331" font-size="12.5" font-weight="400" fill="#A8A29A">8 country packs, PII scan</text></g>
+<text x="606" y="368" font-size="13.5" fill="#F4EFE6">Every check returns one Result,</text>
+<text x="606" y="388" font-size="13.5" fill="#F4EFE6">so one score covers all three.</text>
+
+<!-- 4 outputs -->
+<g fill="#1A1A1D" stroke="#3A3A3F" stroke-width="1.5">
+<rect x="888" y="152" width="264" height="56" rx="10"/><rect x="888" y="220" width="264" height="56" rx="10"/>
+<rect x="888" y="288" width="264" height="56" rx="10"/><rect x="888" y="356" width="264" height="56" rx="10"/></g>
+<g fill="#F4EFE6" font-size="16" font-weight="600">
+<text x="904" y="177">Trust score, 0 to 100</text><text x="904" y="245">Fix-first list</text><text x="904" y="313">Dashboard and charts</text><text x="904" y="381">Files to share</text></g>
+<g fill="#A8A29A" font-size="12.5">
+<text x="904" y="196">by domain, pillar and law</text><text x="904" y="264">plain English, worst first</text><text x="904" y="332">interactive, in a notebook</text><text x="904" y="400">html, xlsx, csv, json, md</text></g>
+
+<!-- arrows -->
+<g stroke="#C9A24B" stroke-width="2.5" fill="none" marker-end="url(#ar)">
+<path d="M252 282 H312"/><path d="M542 282 H582"/><path d="M852 282 H882"/></g>
+
+<!-- bottom bands -->
+<rect x="48" y="450" width="560" height="150" rx="14" fill="#14141A" stroke="#3A3A3F" stroke-width="1.5"/>
+<text x="68" y="480" font-size="13" font-weight="700" letter-spacing="2" fill="#C9A24B">BUILT NOT TO BREAK</text>
+<g fill="#F4EFE6" font-size="14.5">
+<text x="68" y="510">One broken rule never hides the others</text>
+<text x="68" y="534">One bad table never stops a folder</text>
+<text x="68" y="558">Big tables are sampled, with a fixed seed</text>
+<text x="68" y="582">Versioned JSON report, deprecation policy</text></g>
+
+<rect x="632" y="450" width="520" height="150" rx="14" fill="#14141A" stroke="#3A3A3F" stroke-width="1.5"/>
+<text x="652" y="480" font-size="13" font-weight="700" letter-spacing="2" fill="#C9A24B">BUILT TO GROW</text>
+<g fill="#F4EFE6" font-size="14.5">
+<text x="652" y="510">Your own rules, use cases and policy packs</text>
+<text x="652" y="534">Plugins through Python entry points</text>
+<text x="652" y="558">Run history shows the trend between runs</text>
+<text x="652" y="582">to_llm() hands the result to an AI assistant</text></g>
+
+<!-- feedback arrow from outputs to history -->
+</svg>

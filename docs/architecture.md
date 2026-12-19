@@ -2,14 +2,23 @@
 
 This page explains how Nikasham is put together, based on the code in `src/nikasham`. The diagrams are written in [Mermaid](https://mermaid.js.org/), which GitHub draws for you.
 
+- [At a glance](#at-a-glance)
 - [The big picture](#the-big-picture)
 - [What happens inside `run()`](#what-happens-inside-run)
 - [Package layout](#package-layout)
 - [Rules and the registry](#rules-and-the-registry)
 - [Privacy: detection and policy packs](#privacy-detection-and-policy-packs)
 - [Scoring](#scoring)
+- [Built not to break](#built-not-to-break)
+- [Extending](#extending)
 - [Where Nikasham runs](#where-nikasham-runs)
 - [Build and release pipeline](#build-and-release-pipeline)
+
+## At a glance
+
+![Nikasham architecture at a glance: your data goes through one front door into an engine of quality, governance and privacy checks, and comes out as a score, a fix-first list, a dashboard and files](img/nikasham-architecture.svg)
+
+Four steps. Your table goes in (1). One front door, `check()`, `check_many()` or `nikasham check`, learns rules from the data, adds your use case and picks the privacy laws for your regions (2). The engine runs quality, governance and privacy checks, and every check returns the same `Result` record, so one score covers all three (3). You get a score, a fix-first list in plain English, a dashboard and files to share (4). The rest of this page shows what is inside each box. The PNG version is [here](img/nikasham-architecture.png).
 
 ## The big picture
 
@@ -24,6 +33,8 @@ flowchart LR
         RG["Regions<br/>where people live,<br/>where data is stored"]
     end
 
+    FD["Front door<br/>check() / check_many()<br/>learns rules, adds use case"]
+
     subgraph CORE["nikasham.run()"]
         DS["Dataset"]
         CTX["Context<br/>data + metadata + regions<br/>+ personal-data scan"]
@@ -35,9 +46,12 @@ flowchart LR
     subgraph OUT["Report"]
         SC["Score 0-100<br/>by domain, pillar, policy"]
         TB["Test-case table<br/>failed rows, PII inventory,<br/>policy matrix, profile"]
-        EX["Dashboard and exports<br/>HTML, Excel, CSV, JSON, Markdown,<br/>OpenLineage"]
+        PL["Plain English<br/>explain(), todo(), scorecard()"]
+        EX["Dashboard and exports<br/>HTML, Excel, CSV, JSON, Markdown,<br/>charts, OpenLineage"]
     end
 
+    DF --> FD
+    FD --> SU
     DF --> DS
     ME --> DS
     DS --> CTX
@@ -50,13 +64,14 @@ flowchart LR
     G --> SC
     P --> SC
     SC --> TB --> EX
+    SC --> PL
 ```
 
 Every check produces the same `Result` record (`model.py`), whether it is a quality rule, a governance rule or a clause from a privacy law. That is why one report, one score and one Excel sheet can hold all three.
 
 ## What happens inside `run()`
 
-`suite.run()` in `suite.py` is the single entry point that the Python API and the command line both use.
+`suite.run()` in `suite.py` is the engine that everything uses. `check()` and `nikasham check` prepare the suite and then call it. The full command and the Python API call it directly.
 
 ```mermaid
 sequenceDiagram
@@ -96,17 +111,22 @@ Points worth knowing:
 
 ```mermaid
 flowchart TB
-    INIT["nikasham/__init__.py<br/>public API: run, Suite, Dataset, rules,<br/>scan_pii, mask, protect, catalog, show"]
+    INIT["nikasham/__init__.py<br/>public API: check, check_many, run, Suite,<br/>Dataset, rules, scan_pii, mask, protect,<br/>catalog, use_cases, show"]
 
     subgraph CORE["Core"]
         SUITE["suite.py<br/>Suite, run()"]
-        DATASET["dataset.py<br/>Dataset.from_path / from_spark /<br/>from_snowpark / from_sql"]
+        DATASET["dataset.py<br/>Dataset.from_path / from_spark /<br/>from_snowpark / from_sql<br/>sanitize() for odd tables"]
         META["meta.py<br/>AssetMeta, ColumnMeta (pydantic)"]
         CONTEXT["context.py<br/>Context shared by all rules"]
         MODEL["model.py<br/>Result, pillars, severities, weights"]
         SUGGEST["suggest.py<br/>suggest_rules(df)"]
         CATALOG["catalog.py<br/>catalog() of every rule"]
-        CLI["cli.py<br/>nikasham run / scan / suggest / packs / rules"]
+        EASY["easy.py<br/>check(), check_many(), Workspace, history()"]
+        USEC["usecases.py<br/>customers, finance, healthcare,<br/>hr, orders, marketing"]
+        PLAIN["plain.py<br/>fix hints, scorecard, summary text"]
+        PLUG["plugins.py<br/>entry-point plugins"]
+        LIVE["live.py<br/>moving progress view"]
+        CLI["cli.py<br/>nikasham check / use-cases /<br/>run / scan / suggest / packs / rules"]
         SAMPLE["datasets.py<br/>sample_customers(), SAMPLE_METADATA"]
     end
 
@@ -132,6 +152,7 @@ flowchart TB
         REPORT["report.py<br/>Report: scores, tables, compare()"]
         EXPORTS["exports.py<br/>HTML, Excel, CSV, JSON, Markdown"]
         NB["notebook.py<br/>show() per platform"]
+        CH["charts.py<br/>optional matplotlib charts"]
         UI["template.html, dashboard.js,<br/>dashboard.css"]
     end
 
@@ -143,6 +164,11 @@ flowchart TB
     end
 
     INIT --> SUITE & DATASET & SUGGEST & CATALOG & REPORT & MASK & DETECT
+    CLI --> EASY
+    EASY --> SUITE & USEC & SUGGEST & PLAIN
+    USEC --> PLUG
+    SUITE --> LIVE
+    REPORT --> CH & PLAIN
     CLI --> SUITE
     SUITE --> DATASET & CONTEXT & BASE & BASEL & PACKS & PRULES & REPORT
     DATASET --> META
@@ -161,7 +187,7 @@ flowchart TB
     OL --> REPORT
 ```
 
-Only pandas, NumPy, SciPy, PyYAML, pydantic, Jinja2 and openpyxl are required. Presidio, pandera, PySpark and Snowpark are optional extras that are imported only when you use them.
+Only pandas, NumPy, SciPy, PyYAML, pydantic, Jinja2 and openpyxl are required. Presidio, pandera, matplotlib (charts), PySpark and Snowpark are optional extras that are imported only when you use them.
 
 ## Rules and the registry
 
@@ -265,6 +291,44 @@ flowchart LR
 - `report.passed` is `True` only when no high or critical check failed. The command line uses the same idea for `--fail-on-severity`.
 - Because the score uses pass rates, a fix that turns several small failures into fewer, more serious ones can move the score in a surprising direction. Look at `report.failures()` and `report.compare(previous)` as well as the number.
 
+## Built not to break
+
+```mermaid
+flowchart LR
+    IN["Any table<br/>empty, duplicate column names,<br/>list cells, infinities, 3M rows"] --> SAN["sanitize()<br/>text names, unique names,<br/>flat index, text for list cells"]
+    SAN --> SMP["max_rows sample<br/>fixed seed, disclosed in the report"]
+    SMP --> EACH["Each rule runs alone"]
+    EACH -->|"error"| FAIL["Failed Result with the error text<br/>other rules carry on"]
+    EACH -->|"ok"| RES["Result"]
+    FAIL --> REP["Report"]
+    RES --> REP
+    MANY["check_many()"] -->|"one bad table"| LIST["Listed with the reason,<br/>other tables carry on"]
+```
+
+- **Odd tables are cleaned up first.** `dataset.sanitize()` turns column names into text, makes duplicates unique, flattens a MultiIndex and turns list or dict cells into text. A clean table is passed through untouched.
+- **Failure stays local.** A rule that raises becomes a failed check. A table that cannot be read becomes a line in the summary. A display problem in the live view never fails a run. A plugin that fails to load is skipped with a warning.
+- **Big tables are sampled.** `check()` uses a random sample of up to 500,000 rows (`max_rows`), with a fixed seed, so the same data gives the same score. The report records the full row count and that it was sampled.
+- **The report format is versioned.** `meta.schema_version` in the JSON is `"1"`. The promises, and what may change, are in [stability and extending](stability.md).
+
+## Extending
+
+```mermaid
+flowchart LR
+    subgraph YOU["Your code or package"]
+        R["Rule class<br/>@nk.rules.register"]
+        U["UseCase<br/>nk.register_use_case(...)"]
+        P["Policy pack<br/>YAML file or dict"]
+    end
+    EP["Python entry points<br/>nikasham.rules, nikasham.use_cases"] --> LOAD["plugins.load_plugins()<br/>once, failures skipped"]
+    R --> REG["REGISTRY"]
+    U --> UC["USE_CASES"]
+    LOAD --> REG & UC
+    P --> PK["load_pack()"]
+    REG & UC & PK --> RUN["check() / run()"]
+```
+
+A use case is a function that looks at the table and returns rules, plus a governance level and optional policy packs. The built-in ones look for columns by name, so read the report to see which rules were added. Examples are in [stability and extending](stability.md#extending).
+
 ## Where Nikasham runs
 
 ```mermaid
@@ -277,7 +341,7 @@ flowchart TB
     end
 
     subgraph AUTO["Automation"]
-        CLI2["Command line<br/>nikasham run data.csv --suite suite.yaml"]
+        CLI2["Command line<br/>nikasham check data/ --out reports<br/>nikasham run data.csv --suite suite.yaml"]
         CI["CI pipeline<br/>exit code 1 blocks the merge"]
     end
 
@@ -295,7 +359,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    PUSH["Push or pull request<br/>to main"] --> CI["CI workflow<br/>pytest on Python 3.9 - 3.13"]
+    PUSH["Push or pull request<br/>to main"] --> CI["CI workflow<br/>pytest on Python 3.9 - 3.13<br/>and on the oldest allowed dependencies"]
     RUN["Run the Publish workflow<br/>by hand in GitHub Actions"] --> B["Build sdist and wheel<br/>twine check, test the wheel"]
     B --> PUB["Upload to PyPI<br/>trusted publishing,<br/>no stored token"]
     PUB --> PIP["pip install nikasham"]

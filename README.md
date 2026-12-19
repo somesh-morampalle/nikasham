@@ -2,6 +2,10 @@
 
 **Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
 
+![Nikasham architecture at a glance](https://raw.githubusercontent.com/somesh-morampalle/nikasham/main/docs/img/nikasham-architecture.png)
+
+How it fits together: your data goes through one front door into an engine of quality, governance and privacy checks, and comes out as a score, a fix-first list, a dashboard and files. [More detail](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md).
+
 ## Quick start: three commands
 
 ```bash
