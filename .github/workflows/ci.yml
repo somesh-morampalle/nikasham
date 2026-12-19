@@ -7,7 +7,8 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # ubuntu-24.04 still has Python 3.9 builds; ubuntu-latest (26.04) does not
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
