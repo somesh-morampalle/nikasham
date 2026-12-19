@@ -1,16 +1,9 @@
 name: Publish
 
-# Run by hand from the Actions tab: pick "testpypi" for a trial upload, "pypi" for the real release.
-# Uploads use PyPI trusted publishing, so no password or API token is stored anywhere.
+# Run by hand from the Actions tab ("Run workflow") to upload the current version to PyPI.
+# Uses PyPI trusted publishing, so no password or API token is stored anywhere.
 on:
   workflow_dispatch:
-    inputs:
-      target:
-        description: "Where to upload"
-        required: true
-        default: testpypi
-        type: choice
-        options: [testpypi, pypi]
 
 jobs:
   build:
@@ -32,26 +25,7 @@ jobs:
           name: dist
           path: dist/
 
-  testpypi:
-    if: inputs.target == 'testpypi'
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/p/nikasham
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
-
   pypi:
-    if: inputs.target == 'pypi'
     needs: build
     runs-on: ubuntu-latest
     environment:
