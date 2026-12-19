@@ -78,3 +78,12 @@ def test_cli_check_and_use_cases(folder, tmp_path, capsys):
     assert main(["check", str(folder / "orders.csv"), "--use-case", "orders", "--out", str(tmp_path / "r")]) == 0
     assert main(["check", str(folder), "--fail-under", "99"]) == 1
     assert main(["check", str(folder / "missing.csv")]) == 2
+
+
+def test_rules_gallery_is_up_to_date():
+    import subprocess, sys
+    from pathlib import Path
+    script = Path(__file__).resolve().parent.parent / "scripts" / "make_rules_doc.py"
+    if not script.exists():
+        pytest.skip("repository scripts are not available in an installed copy")
+    assert subprocess.run([sys.executable, str(script), "--check"]).returncode == 0, "run: python scripts/make_rules_doc.py"

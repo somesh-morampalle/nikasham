@@ -1,4 +1,3 @@
-import pandas as pd, pytest
 import nikasham as nk
 from nikasham.privacy.detect import luhn, verhoeff, iban_ok
 from nikasham.privacy import regions

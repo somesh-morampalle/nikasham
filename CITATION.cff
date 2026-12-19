@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use Nikasham in your work, please cite it like this."
+title: "Nikasham"
+type: software
+authors:
+  - family-names: "Morampalle"
+    given-names: "Somesh"
+repository-code: "https://github.com/somesh-morampalle/nikasham"
+url: "https://github.com/somesh-morampalle/nikasham"
+license: MIT
+version: "0.4.0"
+date-released: "2026-12-19"
+abstract: "Data quality, governance and privacy checks with country policy packs, interactive reports and exports."
+keywords: [data quality, data governance, privacy, pandas]

@@ -32,6 +32,8 @@ Homepage = "https://github.com/somesh-morampalle/nikasham"
 Source = "https://github.com/somesh-morampalle/nikasham"
 Documentation = "https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md"
 Architecture = "https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md"
+Changelog = "https://github.com/somesh-morampalle/nikasham/blob/main/CHANGELOG.md"
+Rules = "https://github.com/somesh-morampalle/nikasham/blob/main/docs/rules.md"
 Issues = "https://github.com/somesh-morampalle/nikasham/issues"
 
 [project.optional-dependencies]
@@ -54,3 +56,10 @@ nikasham = ["privacy/packs/*.yaml", "report/*.html", "report/*.css", "report/*.j
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E9", "F"]

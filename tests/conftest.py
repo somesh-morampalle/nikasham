@@ -1,4 +1,4 @@
-import pandas as pd, pytest
+import pytest
 import nikasham as nk
 
 @pytest.fixture

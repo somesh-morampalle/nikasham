@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 import pandas as pd
-from pandas.api import types as pdt
 
 from ..rules.base import Rule, register
 from .regions import to_area, to_country
@@ -68,7 +67,7 @@ class PolicyCheck(Rule):
     def _protect(self, ctx):
         cols = _scope(ctx, self.spec["categories"]); ok = set(self.spec.get("accepted") or PROTECTED)
         bad = [d for d in cols if _protection(ctx, d) not in ok]
-        msg = ("no personal data in scope" if not cols else (f"unprotected: " + ", ".join(f"{d.column} ({d.entity})" for d in bad[:8]) if bad
+        msg = ("no personal data in scope" if not cols else ("unprotected: " + ", ".join(f"{d.column} ({d.entity})" for d in bad[:8]) if bad
                                                               else f"all {len(cols)} columns protected"))
         return self._result(not bad, len(cols), len(bad), msg, columns=[d.column for d in bad], entities=[d.entity for d in bad])
 

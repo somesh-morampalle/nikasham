@@ -1,8 +1,7 @@
 """Data quality rules, grouped by the standard pillars."""
 from __future__ import annotations
 
-import re
-from typing import Any, Callable, Iterable, List, Optional
+from typing import Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -28,6 +27,7 @@ class NotEmpty(RowRule):
 
 @register
 class RowCountBetween(Rule):
+    """The number of rows must lie between min and max."""
     type, pillar = "row_count_between", "Completeness"
     def evaluate(self, ctx):
         n = ctx.df.shape[0]; lo, hi = self.params.get("min"), self.params.get("max")
@@ -36,6 +36,7 @@ class RowCountBetween(Rule):
 
 @register
 class RequiredColumns(Rule):
+    """The listed columns must all exist in the table."""
     type, pillar = "required_columns", "Completeness"
     def evaluate(self, ctx):
         cols = list(self.params["columns"]); miss = [c for c in cols if c not in ctx.df.columns]
@@ -56,6 +57,7 @@ class Unique(RowRule):
 
 @register
 class NoDuplicateRows(RowRule):
+    """No row may be an exact copy of an earlier row."""
     type, pillar = "no_duplicate_rows", "Uniqueness"
     def check(self, df, ctx): return ~df.duplicated(keep="first"), None
 
@@ -92,12 +94,14 @@ class Format(RowRule):
 
 @register
 class InSet(RowRule):
+    """Values must come from an allowed list (values=[...])."""
     type, pillar = "in_set", "Validity"
     def check(self, df, ctx):
         s = df[self.column]; return s.isin(list(self.params["values"])), s.notna()
 
 @register
 class LengthBetween(RowRule):
+    """Text length must lie between min and max characters."""
     type, pillar = "length_between", "Validity"
     def check(self, df, ctx):
         s = df[self.column]; n = s.astype("string").str.len()
@@ -172,6 +176,7 @@ class MatchesReference(RowRule):
 
 @register
 class MeanBetween(Rule):
+    """The average of a numeric column must lie between min and max."""
     type, pillar = "mean_between", "Accuracy"
     def evaluate(self, ctx):
         if self.column not in ctx.df.columns: return self._missing(self.column)
@@ -253,6 +258,7 @@ class Freshness(Rule):
 
 @register
 class NoFutureDates(RowRule):
+    """Dates must not be later than today."""
     type, pillar = "no_future_dates", "Timeliness"
     def check(self, df, ctx):
         s = pd.to_datetime(df[self.column], errors="coerce", utc=True).dt.tz_localize(None)

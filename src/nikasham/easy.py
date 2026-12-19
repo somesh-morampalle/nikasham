@@ -12,13 +12,13 @@ import re
 import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Union
+from typing import Dict, Iterable, Optional, Union
 
 import pandas as pd
 
 from . import plain, usecases
 from .dataset import Dataset
-from .suite import Suite, run
+from .suite import run
 from .suggest import suggest_rules
 
 _EXT = (".csv", ".tsv", ".parquet", ".json", ".jsonl", ".xlsx")

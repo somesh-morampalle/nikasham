@@ -54,6 +54,7 @@ class NamingConvention(Rule):
 
 @register
 class RetentionDefined(Rule):
+    """The table must say how long data is kept (retention_days), optionally within max_days."""
     type, domain, pillar, default_severity = "retention_defined", D, "Retention", "medium"
     def evaluate(self, ctx):
         d, mx = ctx.meta.retention_days, self.params.get("max_days")
@@ -77,6 +78,7 @@ class ContractMatch(Rule):
 
 @register
 class LineageDeclared(Rule):
+    """The table must declare at least one upstream source in its metadata."""
     type, domain, pillar, default_severity = "lineage_declared", D, "Lineage", "low"
     def evaluate(self, ctx):
         n = len(ctx.meta.upstream); return self._result(n > 0, 1, 0 if n else 1, f"{n} upstream source(s) declared" if n else "no upstream lineage declared")

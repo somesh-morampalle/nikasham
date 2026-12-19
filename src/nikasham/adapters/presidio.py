@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from typing import List, Optional
+from typing import List
 
 import pandas as pd
 from pandas.api import types as pdt

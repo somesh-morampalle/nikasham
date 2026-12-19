@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" width="520" height="120" role="img" aria-label="Nikasham">
+<rect width="520" height="120" rx="18" fill="#0E0E10"/>
+<g transform="translate(24 22)"><rect width="76" height="76" rx="14" fill="#C9A24B"/>
+<path d="M18 58 V18 L58 58 V18" fill="none" stroke="#0E0E10" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="124" y="68" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#F4EFE6">Nikasham</text>
+<text x="126" y="94" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#C9A24B" letter-spacing="1.5">THE TOUCHSTONE FOR YOUR DATA</text>
+</svg>

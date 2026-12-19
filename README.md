@@ -1,6 +1,27 @@
+<p align="center"><img src="https://raw.githubusercontent.com/somesh-morampalle/nikasham/main/docs/img/logo.svg" alt="Nikasham: the touchstone for your data" width="420"></p>
+
+<p align="center">
+<a href="https://pypi.org/project/nikasham/"><img alt="PyPI" src="https://img.shields.io/pypi/v/nikasham"></a>
+<a href="https://pypi.org/project/nikasham/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/nikasham"></a>
+<a href="https://pypi.org/project/nikasham/"><img alt="Downloads per month" src="https://img.shields.io/pypi/dm/nikasham"></a>
+<a href="https://github.com/somesh-morampalle/nikasham/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/somesh-morampalle/nikasham/ci.yml?branch=main&label=CI"></a>
+<a href="https://github.com/somesh-morampalle/nikasham/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/pypi/l/nikasham"></a>
+<a href="https://docs.astral.sh/ruff/"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
+</p>
+
 # Nikasham
 
 **Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
+
+*Nikasham* comes from the Sanskrit *nikasha*, the touchstone that jewellers rub gold against to test it. Nikasham does that for your data: one call, one trust score, and a list of what to fix first.
+
+## About Nikasham
+
+- **Simple first.** `nk.check("customers.csv")` needs no setup. It learns rules from the data, adds ones for your use case, and tells you the few problems that matter, each with a hint on how to fix it.
+- **Quality, governance and privacy in one score.** 27 quality rules, 7 governance rules and personal-data checks against 8 country policy packs. See the [rule gallery](docs/rules.md).
+- **Reports people will open.** An interactive dashboard, an Excel list of test cases, CSV, JSON, Markdown and optional charts.
+- **Built not to break.** Odd tables, one broken rule or one bad table never stop a run.
+- **Yours to extend.** Add rules, use cases and policy packs in code or as plugins.
 
 ![Nikasham architecture at a glance](https://raw.githubusercontent.com/somesh-morampalle/nikasham/main/docs/img/nikasham-architecture.png)
 
@@ -59,6 +80,7 @@ report.export("out")                            # html, xlsx, csv, json, md
 ```
 
 ## Documentation
+- **[Rule gallery](https://github.com/somesh-morampalle/nikasham/blob/main/docs/rules.md):** every built-in rule and policy pack, generated from the code.
 - **[How-to guide](https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md):** step-by-step recipes, from a first run to CI gates, notebooks, custom rules and custom policy packs.
 - **[Stability and extending](https://github.com/somesh-morampalle/nikasham/blob/main/docs/stability.md):** what stays stable, the deprecation policy, plugins and custom use cases.
 - **[Architecture](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
@@ -206,3 +228,29 @@ Exit code 1 makes it a CI gate (`check --fail-under`, `run --fail-under`, `run -
 - Personal-data detection is best effort. Review the inventory and declare protections in metadata.
 - Policy packs encode common obligations that can be tested on data and metadata. Organisational duties (DPO, breach notices, DPIAs) cannot be checked from a table.
 - Tested on Python 3.9 to 3.13 with pandas 2.3 and 3.x. pandas 1.5 is supported by design but not tested yet.
+
+## Support policy
+
+Nikasham is tested in CI on Python 3.9 to 3.13, with the newest dependencies and with the oldest versions `pyproject.toml` allows (pandas 1.5, numpy 1.23). What stays stable between releases, and how things are deprecated, is in [docs/stability.md](docs/stability.md). Spark, Snowpark, Databricks, Fabric and Snowflake support is not yet tested on live platforms.
+
+## Get support
+
+1. **Bugs and feature requests:** [GitHub issues](https://github.com/somesh-morampalle/nikasham/issues). Please use the templates and never paste real personal data.
+2. **Questions and ideas:** [GitHub Discussions](https://github.com/somesh-morampalle/nikasham/discussions), once enabled for the repository. Until then, open an issue.
+3. **Security problems:** report them privately. See [SECURITY.md](SECURITY.md).
+
+## Contribute
+
+Pull requests are welcome: fixes, rules, use cases, country policy packs and docs. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [DEVELOPMENT.md](DEVELOPMENT.md) for a map of the code. Changes are listed in the [changelog](CHANGELOG.md).
+
+## Code of conduct
+
+Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Cite
+
+If Nikasham helps your work, see [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button uses it).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

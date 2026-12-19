@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question or share an idea
+    url: https://github.com/somesh-morampalle/nikasham/discussions
+    about: For how-to questions and ideas. (Needs Discussions to be switched on for the repository.)

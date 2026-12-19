@@ -66,7 +66,6 @@ def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional
     live: show a moving progress view with a running trust score. None = automatic (on in a terminal or Jupyter, off in CI and pipes).
     pace: seconds to pause between checks so the movement is visible (never more than 1.5 s in total). Use live=False for none.
     """
-    import pandas as pd
     from .privacy.packs import load_pack, packs_for_regions
     from .privacy.rules import PolicyCheck
     from .governance.baseline import baseline

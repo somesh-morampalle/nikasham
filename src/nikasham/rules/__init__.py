@@ -1,6 +1,6 @@
 """``nikasham.rules``: every rule is available as a lower-case function, e.g. ``rules.not_null("email")``."""
 from .base import REGISTRY, Rule, RowRule, register
-from . import quality as _quality
+from . import quality as _quality  # noqa: F401
 from .quality import PATTERNS, psi  # noqa: F401
 
 # governance and privacy rules register themselves on import
