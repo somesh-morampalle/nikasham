@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nikasham"
-version = "0.2.0"
+version = "0.2.1"
 description = "Data quality, governance and privacy checks with country policy packs, interactive reports and exports. Runs in Databricks, Fabric and Snowflake notebooks."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -26,6 +26,13 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = ["pandas>=1.5", "numpy>=1.23", "scipy>=1.9", "pyyaml>=6", "pydantic>=2", "jinja2>=3", "openpyxl>=3.1"]
+
+[project.urls]
+Homepage = "https://github.com/somesh-morampalle/nikasham"
+Source = "https://github.com/somesh-morampalle/nikasham"
+Documentation = "https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md"
+Architecture = "https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md"
+Issues = "https://github.com/somesh-morampalle/nikasham/issues"
 
 [project.optional-dependencies]
 presidio = ["presidio-analyzer>=2.2", "spacy>=3.5"]

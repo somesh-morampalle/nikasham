@@ -13,9 +13,9 @@ report.export("out")                            # html, xlsx, csv, json, md
 ```
 
 ## Documentation
-- **[How-to guide](docs/how-to.md):** step-by-step recipes, from a first run to CI gates, notebooks, custom rules and custom policy packs.
-- **[Architecture](docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
-- **[Quickstart notebook](examples/quickstart.ipynb):** the whole flow on sample data.
+- **[How-to guide](https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md):** step-by-step recipes, from a first run to CI gates, notebooks, custom rules and custom policy packs.
+- **[Architecture](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
+- **[Quickstart notebook](https://github.com/somesh-morampalle/nikasham/blob/main/examples/quickstart.ipynb):** the whole flow on sample data.
 
 ## Install
 ```bash

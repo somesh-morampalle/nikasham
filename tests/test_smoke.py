@@ -6,7 +6,8 @@ import nikasham as nk
 
 
 def test_version():
-    assert nk.__version__ == "0.2.0"
+    from importlib.metadata import version
+    assert nk.__version__ == version("nikasham")
 
 
 def test_quickstart_flow(tmp_path):

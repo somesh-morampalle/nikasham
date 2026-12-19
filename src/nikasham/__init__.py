@@ -16,7 +16,7 @@ from . import rules, datasets, adapters
 from .catalog import catalog
 from .report import Report, show
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["catalog", "Dataset", "AssetMeta", "ColumnMeta", "load_meta", "Suite", "run", "suggest_rules", "mask", "protect", "scan_pii",
            "load_pack", "available_packs", "packs_for_regions", "to_area", "baseline", "rules", "datasets", "adapters",
            "Report", "show", "Result", "PILLARS", "SEVERITIES", "__version__"]
