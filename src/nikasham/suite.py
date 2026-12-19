@@ -56,12 +56,15 @@ class Suite:
 
 def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional[List[str]] = None,
         policies: Optional[Sequence] = None, storage_region: Optional[str] = None, governance: Optional[str] = "__suite__",
-        references: Optional[Dict[str, Any]] = None, detector=None, now: Optional[dt.datetime] = None, name: Optional[str] = None):
+        references: Optional[Dict[str, Any]] = None, detector=None, now: Optional[dt.datetime] = None, name: Optional[str] = None,
+        live: Optional[bool] = None, pace: float = 0.03):
     """Run quality rules, governance checks and privacy policies on a dataset and return a Report.
 
     data: DataFrame or Dataset.  regions: where data subjects live, e.g. ["EU", "IN"] (picks the policy packs).
     policies: explicit pack ids, e.g. ["gdpr", "dpdp"].  storage_region: where the data is stored ("IN", "eastus", "eu-west-1").
     governance: "basic" | "standard" | "strict" | None (default: the suite's setting, else "standard").
+    live: show a moving progress view with a running trust score. None = automatic (on in a terminal or Jupyter, off in CI and pipes).
+    pace: seconds to pause between checks so the movement is visible (never more than 1.5 s in total). Use live=False for none.
     """
     import pandas as pd
     from .privacy.packs import load_pack, packs_for_regions
@@ -88,6 +91,8 @@ def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional
     rules: List[Rule] = list(suite.rules) + (baseline(gov) if gov else [])
     for pk in packs: rules += [PolicyCheck(pk, c) for c in pk.checks]
 
+    from . import live as _live
+    view = _live.start(live, ds.name, len(rules), pace)
     counts: Dict[str, int] = {}
     results: List[Result] = []
     for r in rules:
@@ -98,4 +103,11 @@ def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional
             res = r._result(False, 1, 1, f"rule error: {type(e).__name__}: {e}", pass_rate=0.0, error=str(e))
         if counts[base] > 1: res.rule_id = f"{base}#{counts[base]}"
         results.append(res)
+        if view:
+            try: view.push(r, res)
+            except Exception:                         # a display problem must never fail the run
+                try: view.finish()
+                except Exception: pass
+                view = None
+    if view: view.finish()
     return Report(ds, results, ctx, packs, suite)

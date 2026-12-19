@@ -22,6 +22,7 @@ report.export("out")                            # html, xlsx, csv, json, md
 pip install nikasham                      # core
 pip install "nikasham[presidio]"          # + Microsoft Presidio for names/places in free text
 pip install "nikasham[pandera]"           # + import pandera schemas
+pip install "nikasham[charts]"            # + matplotlib charts in reports
 ```
 In Databricks / Fabric: `%pip install nikasham`. In Snowflake notebooks add `nikasham` from the package picker.
 
@@ -103,6 +104,22 @@ ds = nk.Dataset.from_snowpark(session.table("SALES.PUBLIC.CUSTOMERS"), sample_ro
 report = nk.run(ds, suite); report.show()
 ```
 `show()` picks the right display for the environment (`displayHTML` in Databricks and Fabric, Streamlit components in Snowflake, an isolated iframe in Jupyter).
+
+## Charts
+With `nikasham[charts]` installed, reports gain charts drawn by matplotlib. Without it everything else works as before.
+```python
+report.plot("overview")                    # also: domains, pillars, policies, severity, nulls
+report.plot("compare", previous=last_run)  # before and after
+report.save_charts("charts/", fmt="png")   # png, svg or pdf
+report.export("out/", formats=("html", "xlsx", "md", "charts"))
+```
+The HTML dashboard gets a Charts tab (vector images that follow dark mode), the Excel file gets a Charts sheet, and the Markdown report links the images.
+
+## Live progress
+In a terminal or Jupyter, `nk.run(...)` shows a moving bar, a running trust score and one cell per check, red for a failure.
+It turns itself off in CI, in pipes and on Databricks and Snowflake, where output cannot be redrawn.
+`live=False` or `NIKASHAM_LIVE=0` switches it off, and `live=True` forces it on in a terminal.
+A short pause between checks (`pace`, 0.03 s, never more than 1.5 s in total) makes the movement visible. Set `pace=0` to remove it.
 
 ## Works with other open-source tools
 | Project | How |
