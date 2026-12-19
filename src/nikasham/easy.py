@@ -203,9 +203,9 @@ class Workspace:
         summ, todo = self.summary(), self.todo()
         summ.to_csv(out / "summary.csv", index=False); todo.to_csv(out / "to_do.csv", index=False)
         with pd.ExcelWriter(out / "summary.xlsx") as xw:
-            summ.to_excel(xw, "Summary", index=False); todo.to_excel(xw, "To do", index=False)
+            summ.to_excel(xw, sheet_name="Summary", index=False); todo.to_excel(xw, sheet_name="To do", index=False)
             for n, r in self.reports.items():
-                r.scorecard().to_excel(xw, ("Card " + n)[:31], index=False)
+                r.scorecard().to_excel(xw, sheet_name=("Card " + n)[:31], index=False)
         colour = lambda v: "#1f7a4d" if v >= 90 else "#a86400" if v >= 70 else "#b3261e"
         trs = []
         for _, r in summ.iterrows():
