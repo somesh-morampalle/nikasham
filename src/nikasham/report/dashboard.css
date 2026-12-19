@@ -39,3 +39,4 @@ td.m{max-width:520px}.exp td{background:var(--chip);font-size:13px}.exp code{bac
 @media (prefers-reduced-motion:no-preference){.bar .t i{transition:width .5s}}
 
 .g4 .hero{grid-column:span 2}.kpi{display:flex;flex-direction:column;justify-content:center}.cap{text-transform:capitalize}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}.chart .svgbox svg{width:100%;height:auto;display:block;color:var(--ink)}

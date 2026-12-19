@@ -152,9 +152,10 @@ class Report:
         if path: Path(path).write_text(text)
         return text
 
-    def to_html(self, path=None) -> str:
+    def to_html(self, path=None, charts=None) -> str:
+        """Self-contained dashboard. charts=None adds a Charts tab when matplotlib is installed; True requires it; False leaves it out."""
         from .exports import render_html
-        html = render_html(self)
+        html = render_html(self, charts=charts)
         if path: Path(path).write_text(html, encoding="utf-8")
         return html
 
@@ -164,14 +165,36 @@ class Report:
         if path: Path(path).write_text(text, encoding="utf-8")
         return text
 
-    def to_excel(self, path) -> str:
+    def to_excel(self, path, charts=None) -> str:
+        """Excel workbook with one sheet per table. charts=None adds a Charts sheet when matplotlib is installed."""
         from .exports import write_excel
-        return write_excel(self, path)
+        return write_excel(self, path, charts=charts)
 
     def export(self, folder="nikasham_report", formats=("html", "xlsx", "csv", "json", "md")) -> Dict[str, str]:
-        """Write the report in several formats and return {format: path}."""
+        """Write the report in several formats and return {format: path}. Add "charts" for image files (needs matplotlib)."""
         from .exports import export_all
         return export_all(self, folder, formats)
+
+    # ---------------------------------------------------------------- charts (optional: pip install 'nikasham[charts]')
+    def plot(self, kind: str = "overview", previous: "Report" = None):
+        """Draw one chart with matplotlib. kind: overview, domains, pillars, policies, severity, nulls or compare (needs previous)."""
+        from .charts import make_chart
+        c = make_chart(self, kind, previous=previous)
+        if c is None: raise ValueError(f"nothing to draw for {kind!r} on this report")
+        return c
+
+    def charts(self, kinds=None, previous: "Report" = None):
+        """All charts that have something to show, as {name: Chart}."""
+        from .charts import make_charts
+        return make_charts(self, kinds, previous=previous)
+
+    def save_charts(self, folder="nikasham_charts", fmt: str = "png", previous: "Report" = None, dpi: int = 150) -> Dict[str, str]:
+        """Write every chart as an image file (png, svg or pdf) and return {name: path}."""
+        out_dir = Path(folder); out_dir.mkdir(parents=True, exist_ok=True)
+        paths = {}
+        for k, c in self.charts(previous=previous).items():
+            paths[k] = c.save(out_dir / f"{k}.{fmt}", dpi=dpi)
+        return paths
 
     def show(self, height: int = 900):
         """Display the interactive dashboard in a notebook (Databricks, Fabric, Snowflake, Jupyter)."""

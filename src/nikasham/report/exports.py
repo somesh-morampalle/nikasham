@@ -1,6 +1,7 @@
 """HTML, Excel, CSV, JSON and Markdown outputs."""
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 from typing import Dict
@@ -11,9 +12,20 @@ from jinja2 import Environment, select_autoescape
 _DIR = Path(__file__).parent
 
 
-def render_html(report) -> str:
+def _want_charts(charts):
+    from . import charts as _c
+    if charts is False: return False
+    if charts is True and not _c.available(): raise ImportError(_c._INSTALL_HINT)
+    return _c.available()
+
+
+def render_html(report, charts=None) -> str:
     from .report import _jsonable
-    data = json.dumps(report.to_dict(), default=_jsonable).replace("</", "<\\/").replace("<!--", "<\\!--")
+    d = report.to_dict()
+    if _want_charts(charts):
+        from .charts import inline_svgs
+        d["charts"] = inline_svgs(report)
+    data = json.dumps(d, default=_jsonable).replace("</", "<\\/").replace("<!--", "<\\!--")
     env = Environment(autoescape=select_autoescape(["html"]))
     tpl = env.from_string((_DIR / "template.html").read_text(encoding="utf-8"))
     return tpl.render(title=f"Nikasham · {report.dataset.name}", css=(_DIR / "dashboard.css").read_text(encoding="utf-8"),
@@ -28,10 +40,12 @@ def _md_table(df: pd.DataFrame, limit=60) -> str:
     return "\n".join(lines) + ("\n" if len(df) <= limit else f"\n\n_{len(df) - limit} more rows in the Excel/CSV export._\n")
 
 
-def render_markdown(report) -> str:
+def render_markdown(report, chart_files=None) -> str:
+    """chart_files: {name: relative image path}, linked under a Charts heading."""
     s = report.summary(); fr = report.frames()
     out = [f"# Data trust report: {s['dataset']}", "", f"Generated {s['generated']} · **Score {s['score']}/100** · {s['checks_passed']}/{s['checks']} checks passed · "
            f"{s['rows']:,} rows × {s['columns']} columns", "",
+           *(["## Charts", "", *[f"![{k}]({v})" for k, v in chart_files.items()], ""] if chart_files else []),
            "## Scores", "", _md_table(pd.DataFrame([{"area": k.title(), "score": v} for k, v in s["by_domain"].items()])),
            "## Quality pillars", "", _md_table(pd.DataFrame([{"pillar": k, "score": v} for k, v in s["by_pillar"].items()])),
            "## Policy compliance", "", _md_table(fr["policies"]), "## Failed checks", "", _md_table(report.failures()[["severity", "domain", "name", "message", "policy"]]),
@@ -39,7 +53,7 @@ def render_markdown(report) -> str:
     return "\n".join(out)
 
 
-def write_excel(report, path) -> str:
+def write_excel(report, path, charts=None) -> str:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
     names = {"summary": "Summary", "checks": "Test cases", "failed_rows": "Failed rows", "personal_data": "Personal data",
@@ -61,6 +75,14 @@ def write_excel(report, path) -> str:
                     row[sc - 1].fill = PatternFill("solid", fgColor="DCFCE7" if ok else "FEE2E2")
                     row[sc - 1].font = Font(bold=True, color="14532D" if ok else "7F1D1D")
                     row[mc - 1].alignment = Alignment(wrap_text=True, vertical="top")
+        if _want_charts(charts):
+            from openpyxl.drawing.image import Image as XlImage
+            from .charts import make_charts
+            ws = xw.book.create_sheet("Charts"); row = 1
+            for k, c in make_charts(report).items():
+                if k == "overview": continue
+                ws.cell(row=row, column=1, value=c.title).font = Font(bold=True)
+                img = XlImage(io.BytesIO(c.png(100))); ws.add_image(img, f"A{row + 1}"); row += int(img.height / 20) + 4
     return str(path)
 
 
@@ -71,7 +93,13 @@ def export_all(report, folder, formats) -> Dict[str, str]:
         if f == "html": p = out_dir / f"{stem}_report.html"; report.to_html(p)
         elif f == "xlsx": p = out_dir / f"{stem}_report.xlsx"; write_excel(report, p)
         elif f == "json": p = out_dir / f"{stem}_report.json"; report.to_json(p)
-        elif f == "md": p = out_dir / f"{stem}_report.md"; report.to_markdown(p)
+        elif f == "md":
+            p = out_dir / f"{stem}_report.md"
+            files = None
+            if _want_charts(None):
+                cd = out_dir / f"{stem}_charts"; files = {k: f"{cd.name}/{Path(v).name}" for k, v in report.save_charts(cd).items()}
+            p.write_text(render_markdown(report, files), encoding="utf-8")
+        elif f == "charts": p = out_dir / f"{stem}_charts"; report.save_charts(p)
         elif f == "csv":
             p = out_dir / f"{stem}_csv"; p.mkdir(exist_ok=True)
             for k, df in report.frames().items(): df.to_csv(p / f"{k}.csv", index=False)

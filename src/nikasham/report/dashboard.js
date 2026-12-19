@@ -23,6 +23,7 @@ wrap.appendChild(h('header',{},
   h('button',{class:'btn','aria-label':'Toggle dark mode',onclick:function(){dark=!dark;setDark();}},'Dark / light'))));
 
 var tabs=[['overview','Overview'],['checks','Checks'],['quality','Quality'],['governance','Governance'],['privacy','Privacy & policies'],['data','Data profile']];
+if(D.charts&&Object.keys(D.charts).length)tabs.push(['charts','Charts']);
 var tabbar=h('div',{class:'tabs',role:'tablist'}),panels={};
 tabs.forEach(function(t,i){var b=h('button',{class:'tab',role:'tab',id:'t-'+t[0],'aria-selected':i===0?'true':'false','aria-controls':'p-'+t[0],onclick:function(){sel(t[0]);}},t[1]);tabbar.appendChild(b);
  var p=h('div',{class:'panel',role:'tabpanel',id:'p-'+t[0],'aria-labelledby':'t-'+t[0]});if(i)p.hidden=true;panels[t[0]]=p;});
@@ -84,4 +85,9 @@ panels.governance.appendChild(checksView(R.filter(function(r){return r.domain===
  p.appendChild(h('div',{class:'note'},'Detection is a best effort. Review the inventory and declare protections in metadata. Policy packs are starting points, not legal advice.'));
 })();
 panels.data.appendChild(table(D.profile,[{k:'column',t:'Column'},{k:'type',t:'Type'},{k:'null_pct',t:'Null %'},{k:'unique',t:'Distinct'},{k:'min',t:'Min'},{k:'max',t:'Max'},{k:'personal_data',t:'Personal data'},{k:'example',t:'Example'}],{caption:'Column profile'}));
+
+/* charts: static SVGs drawn with matplotlib when it was installed at report time; their colours follow the page theme */
+if(panels.charts){var grid=h('div',{class:'cgrid'});['overview','domains','pillars','policies','severity','nulls'].forEach(function(k){var c=D.charts[k];if(!c)return;
+ var box=h('div',{class:'card chart'});box.appendChild(h('h2',{},c.title));var holder=h('div',{class:'svgbox'});holder.innerHTML=c.svg;box.appendChild(holder);if(k==='overview')box.style.gridColumn='1 / -1';grid.appendChild(box);});
+ panels.charts.appendChild(grid);panels.charts.appendChild(h('div',{class:'note'},'Static charts drawn with matplotlib. Interactive views are on the other tabs.'));}
 })();

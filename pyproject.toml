@@ -37,10 +37,11 @@ Issues = "https://github.com/somesh-morampalle/nikasham/issues"
 [project.optional-dependencies]
 presidio = ["presidio-analyzer>=2.2", "spacy>=3.5"]
 pandera = ["pandera>=0.18"]
+charts = ["matplotlib>=3.5"]
 spark = ["pyspark>=3.3"]
 snowflake = ["snowflake-snowpark-python>=1.10"]
-dev = ["pytest>=7", "pandera>=0.18", "presidio-analyzer>=2.2"]
-all = ["presidio-analyzer>=2.2", "spacy>=3.5", "pandera>=0.18"]
+dev = ["pytest>=7", "pandera>=0.18", "presidio-analyzer>=2.2", "matplotlib>=3.5"]
+all = ["presidio-analyzer>=2.2", "spacy>=3.5", "pandera>=0.18", "matplotlib>=3.5"]
 
 [project.scripts]
 nikasham = "nikasham.cli:main"
