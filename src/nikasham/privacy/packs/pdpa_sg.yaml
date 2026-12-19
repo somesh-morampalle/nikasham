@@ -1,0 +1,50 @@
+# Starting-point rules, not legal advice. Review with your privacy counsel.
+id: pdpa_sg
+name: Singapore Personal Data Protection Act
+short: PDPA (SG)
+reference: PDPA 2012 (as amended 2020)
+applies_to:
+- SG
+notes: ''
+checks:
+- id: protect
+  type: protect
+  title: Personal data must be protected in analytical stores
+  categories:
+  - direct_identifier
+  - contact
+  - government_id
+  - financial
+  - online_identifier
+  accepted:
+  - masked
+  - hashed
+  - encrypted
+  - tokenized
+  - removed
+  severity: high
+  reference: Protection Obligation, s.24
+- id: accountability
+  type: require_metadata
+  title: Accountability records are declared
+  fields:
+  - owner
+  - lawful_basis
+  - retention_days
+  severity: medium
+  reference: Consent s.13; Retention Limitation s.25
+- id: retention
+  type: retention
+  title: A retention period is defined
+  max_days: null
+  severity: medium
+  reference: s.25
+- id: transfer
+  type: transfer
+  title: Storage outside Singapore needs comparable protection
+  allowed:
+  - SG
+  conditional_default: Put legally enforceable obligations (for example contract clauses or binding corporate
+    rules) in place for comparable protection.
+  severity: high
+  reference: Transfer Limitation, s.26

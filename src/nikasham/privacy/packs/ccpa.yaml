@@ -1,0 +1,50 @@
+# Starting-point rules, not legal advice. Review with your privacy counsel.
+id: ccpa
+name: California Consumer Privacy Act / CPRA
+short: CCPA
+reference: Cal. Civ. Code §1798.100 et seq.
+applies_to:
+- US-CA
+- CA-US
+- CALIFORNIA
+notes: California has no data-localisation rule. 'opt_out_honoured' is a metadata flag stating that limit-use
+  and do-not-sell choices are applied.
+checks:
+- id: protect
+  type: protect
+  title: Personal data must be protected in analytical stores
+  categories:
+  - direct_identifier
+  - contact
+  - government_id
+  - financial
+  - online_identifier
+  - location
+  accepted:
+  - masked
+  - hashed
+  - encrypted
+  - tokenized
+  - removed
+  severity: high
+  reference: §1798.100(e), §1798.150
+- id: special_categories
+  type: special
+  title: Sensitive data needs an explicit basis and protection
+  categories:
+  - health
+  - biometric
+  - special_category
+  - location
+  requires: opt_out_honoured
+  severity: critical
+  reference: §1798.121 (sensitive personal information)
+- id: accountability
+  type: require_metadata
+  title: Accountability records are declared
+  fields:
+  - owner
+  - retention_days
+  - source_system
+  severity: medium
+  reference: §1798.100(a)(3), §1798.130

@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nikasham"
+version = "0.2.0"
+description = "Data quality, governance and privacy checks with country policy packs, interactive reports and exports. Runs in Databricks, Fabric and Snowflake notebooks."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["data quality", "data governance", "privacy", "pii", "gdpr", "dpdp", "databricks", "snowflake", "fabric", "pandas"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = ["pandas>=1.5", "numpy>=1.23", "scipy>=1.9", "pyyaml>=6", "pydantic>=2", "jinja2>=3", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+presidio = ["presidio-analyzer>=2.2", "spacy>=3.5"]
+pandera = ["pandera>=0.18"]
+spark = ["pyspark>=3.3"]
+snowflake = ["snowflake-snowpark-python>=1.10"]
+dev = ["pytest>=7", "pandera>=0.18", "presidio-analyzer>=2.2"]
+all = ["presidio-analyzer>=2.2", "spacy>=3.5", "pandera>=0.18"]
+
+[project.scripts]
+nikasham = "nikasham.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nikasham = ["privacy/packs/*.yaml", "report/*.html", "report/*.css", "report/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

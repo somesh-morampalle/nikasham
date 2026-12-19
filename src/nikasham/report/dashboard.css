@@ -1,0 +1,41 @@
+:root{--bg:#f7f2ec;--panel:#fff;--ink:#14202b;--soft:#4a4a4a;--line:#e3d8cb;--acc:#c63d17;--acc2:#a02f10;--ok:#1f7a4d;--okbg:#dcfce7;--okfg:#14532d;--bad:#b3261e;--badbg:#fee2e2;--badfg:#7f1d1d;--warn:#b45309;--warnbg:#fef3c7;--warnfg:#78350f;--chip:#efe6db}
+:root.dark{--bg:#0f161c;--panel:#17212a;--ink:#eef2f6;--soft:#b9c3cc;--line:#2a3945;--acc:#ff8a5c;--acc2:#ffb08f;--ok:#5fd39a;--okbg:#12361f;--okfg:#a7f3c8;--bad:#ff8f86;--badbg:#4a1713;--badfg:#ffc9c4;--warnbg:#47300b;--warnfg:#fde68a;--chip:#22313d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}h1 b{color:var(--acc)}.sub{color:var(--soft);font-size:13px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}.btn:focus-visible,.tab:focus-visible,th button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.tab{background:none;border:0;padding:10px 14px;cursor:pointer;border-bottom:3px solid transparent;color:var(--soft);font-weight:600}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{font-size:30px;display:block;line-height:1.1}.kpi span{color:var(--soft);font-size:12px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.bar{display:grid;grid-template-columns:130px 1fr 46px;gap:10px;align-items:center;margin:7px 0}
+.bar .t{height:10px;border-radius:6px;background:var(--chip);overflow:hidden}.bar .t i{display:block;height:100%;border-radius:6px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--chip)}
+.PASS,.COMPLIANT{background:var(--okbg);color:var(--okfg)}.FAIL,.GAPS{background:var(--badbg);color:var(--badfg)}
+.critical{background:var(--badbg);color:var(--badfg)}.high{background:var(--warnbg);color:var(--warnfg)}.medium,.low{background:var(--chip);color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters select,.filters input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.filters input{min-width:220px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);white-space:nowrap}
+th button{all:unset;cursor:pointer}tr.row{cursor:pointer}tr.row:hover td{background:var(--chip)}
+td.m{max-width:520px}.exp td{background:var(--chip);font-size:13px}.exp code{background:var(--panel);padding:1px 6px;border-radius:6px}
+.note{color:var(--soft);font-size:12px;margin:8px 0}
+.pol{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+.pol h3{margin:0;font-size:15px}.pol p{margin:0;color:var(--soft);font-size:12px}
+.chk{margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;display:flex;gap:10px;align-items:flex-start}
+.chk small{color:var(--soft);display:block}
+@media print{.tools,.tabs,.filters{display:none}.panel{display:block!important}body{background:#fff}}
+@media (prefers-reduced-motion:no-preference){.bar .t i{transition:width .5s}}
+
+.g4 .hero{grid-column:span 2}.kpi{display:flex;flex-direction:column;justify-content:center}.cap{text-transform:capitalize}

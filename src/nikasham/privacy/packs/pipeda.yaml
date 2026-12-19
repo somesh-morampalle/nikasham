@@ -1,0 +1,50 @@
+# Starting-point rules, not legal advice. Review with your privacy counsel.
+id: pipeda
+name: Canada PIPEDA
+short: PIPEDA
+reference: S.C. 2000, c. 5
+applies_to:
+- CA
+notes: ''
+checks:
+- id: protect
+  type: protect
+  title: Personal data must be protected in analytical stores
+  categories:
+  - direct_identifier
+  - contact
+  - government_id
+  - financial
+  - online_identifier
+  accepted:
+  - masked
+  - hashed
+  - encrypted
+  - tokenized
+  - removed
+  severity: high
+  reference: Principle 4.7 Safeguards
+- id: accountability
+  type: require_metadata
+  title: Accountability records are declared
+  fields:
+  - owner
+  - lawful_basis
+  - retention_days
+  severity: medium
+  reference: Principle 4.3 Consent; 4.5 Limiting retention
+- id: retention
+  type: retention
+  title: A retention period is defined
+  max_days: null
+  severity: medium
+  reference: Principle 4.5
+- id: transfer
+  type: transfer
+  title: Transfers stay accountable for comparable protection
+  allowed:
+  - CA
+  conditional_default: Keep contractual protections comparable and tell individuals that data may be processed
+    abroad.
+  severity: medium
+  reference: Principle 4.1.3

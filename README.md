@@ -1,0 +1,136 @@
+# Nikasham
+
+**Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs inside Databricks, Microsoft Fabric and Snowflake notebooks, or on your laptop.
+
+```python
+import nikasham as nk
+
+report = nk.run(df, nk.suggest_rules(df),
+                regions=["EU", "IN"],          # where your data subjects live -> picks GDPR and DPDP
+                storage_region="eastus")       # where the data sits -> cross-border check
+report.show()                                   # interactive dashboard in the notebook
+report.export("out")                            # html, xlsx, csv, json, md
+```
+
+## Install
+```bash
+pip install nikasham                      # core
+pip install "nikasham[presidio]"          # + Microsoft Presidio for names/places in free text
+pip install "nikasham[pandera]"           # + import pandera schemas
+```
+In Databricks / Fabric: `%pip install nikasham`. In Snowflake notebooks add `nikasham` from the package picker.
+
+## What you get
+| Output | How |
+|---|---|
+| Interactive dashboard (filters, search, sort, drill-down to failing rows, dark mode, print to PDF) | `report.show()` or `report.to_html("r.html")` |
+| Test-case table | `report.table` (a DataFrame), Excel sheet "Test cases" |
+| Excel workbook (summary, test cases, failed rows, personal data, policies, profile) | `report.to_excel("r.xlsx")` |
+| CSVs, JSON, Markdown | `report.export("out", formats=("csv","json","md"))` |
+| Lineage-friendly output | `nikasham.adapters.openlineage.to_openlineage(report)` |
+
+Personal data is never printed in a report: failing-row samples from personal-data columns are hidden.
+
+## Data quality: eight pillars, one function per rule
+| Pillar | Rules |
+|---|---|
+| Completeness | `not_null`, `not_empty`, `required_columns`, `row_count_between` |
+| Uniqueness | `unique` (single or composite), `no_duplicate_rows` |
+| Validity | `regex`, `format` (email, phone, url, uuid, ipv4, pincode_in, zip_us, postcode_uk, iso_date), `in_set`, `length_between`, `dtype`, `date_format`, `custom` |
+| Accuracy | `between`, `outliers` (IQR / z-score), `matches_reference`, `mean_between` |
+| Consistency | `column_compare`, `conditional`, `expression`, `consistent_format`, `schema_match` |
+| Timeliness | `freshness`, `no_future_dates` |
+| Integrity | `foreign_key`, `primary_key` |
+| Stability | `drift` (PSI or KS against a reference dataset) |
+
+```python
+suite = nk.Suite("orders", [
+    nk.rules.not_null("order_id"),
+    nk.rules.unique("order_id", severity="critical"),
+    nk.rules.between("amount", min=0, max=50_000, mostly=0.99),    # 99% of rows must pass
+    nk.rules.freshness("updated_at", max_age="24h"),
+    nk.rules.expression(expr="quantity * unit_price == amount"),
+    nk.rules.custom(lambda d: d.country.str.len() == 2, name="ISO country code"),
+])
+```
+Rules can live in YAML (`suite.to_yaml()`, `Suite.from_yaml(...)`), and `suggest_rules(df)` writes a starter file.
+
+## Governance
+`run(..., governance="basic" | "standard" | "strict")` checks ownership, descriptions, classification of personal-data columns, retention, column documentation, naming, lineage and data contracts, from the metadata you provide:
+```python
+meta = {"owner": "data-platform@acme.com", "description": "Customer master", "retention_days": 1095,
+        "lawful_basis": "consent", "storage_region": "centralindia", "subject_regions": ["IN"], "subject_key": "customer_id",
+        "columns": {"email": {"description": "Contact", "classification": "confidential", "protection": "hashed"}}}
+report = nk.run(df, suite, metadata=meta)
+```
+
+## Privacy and country policies
+`nk.scan_pii(df)` finds personal data from values (with Luhn, Verhoeff and IBAN checksums) and column names. Policy packs then test it:
+
+| Pack | Applies when regions include | What it checks |
+|---|---|---|
+| `gdpr` | EU, EEA or any member country (`DE`, `FR`...) | protection of identifiers, special categories (Art. 9), accountability fields, retention, cross-border destination (adequacy / safeguards), under-16s |
+| `uk_gdpr` | `GB`, `UK` | same shape, UK adequacy list and UK-US data bridge |
+| `ccpa` | `US-CA` | sensitive personal information, retention disclosure, opt-out flag |
+| `hipaa` | `US-HIPAA` | Safe Harbor identifiers, health data protection |
+| `dpdp` | `IN` | safeguards, consent record, erasure key, retention, under-18s, transfer review |
+| `pdpa_sg` | `SG` | protection, consent, retention, transfer limitation |
+| `lgpd` | `BR` | legal basis, sensitive data (Art. 11), under-18s, international transfer |
+| `pipeda` | `CA` | safeguards, consent, retention, accountability for transfers |
+
+Storage regions can be country codes or cloud regions (`eu-west-1`, `eastus`, `uksouth`, `centralindia`...). Add your own pack with a dict or YAML file (`policies=[my_pack]`). Packs are **starting points, not legal advice**; adequacy lists and thresholds change, so have counsel review them.
+
+Fix what the report finds:
+```python
+safe = nk.protect(df, salt="<secret>")                       # masks every detected personal-data column sensibly
+safe = nk.mask(df, {"email": "partial", "phone": "hash", "dob": "generalize", "ssn": "drop"})
+```
+Strategies: `redact`, `partial`, `hash`, `tokenize`, `generalize`, `null`, `drop`. Masked, hashed and tokenized values are recognised as protected on the next run.
+
+## Notebooks
+```python
+# Databricks / Fabric
+ds = nk.Dataset.from_spark(spark.table("main.sales.customers"), sample_rows=100_000, metadata=meta)
+report = nk.run(ds, suite, regions=["EU"], storage_region="westeurope"); report.show()
+
+# Snowflake notebook (Snowpark)
+ds = nk.Dataset.from_snowpark(session.table("SALES.PUBLIC.CUSTOMERS"), sample_rows=100_000)
+report = nk.run(ds, suite); report.show()
+```
+`show()` picks the right display for the environment (`displayHTML` in Databricks and Fabric, Streamlit components in Snowflake, an isolated iframe in Jupyter).
+
+## Works with other open-source tools
+| Project | How |
+|---|---|
+| pandas, NumPy, SciPy | data model, statistics, KS test |
+| Pydantic | validated asset metadata |
+| Jinja2 + openpyxl | HTML and Excel reports |
+| Great Expectations | `adapters.gx.from_gx_suite(...)` / `to_gx_suite(...)` |
+| pandera | `adapters.pandera.from_pandera(schema)` |
+| Microsoft Presidio | `run(..., detector=PresidioDetector())` adds NLP detection of names and places |
+| OpenLineage | `adapters.openlineage.to_openlineage(report)` emits data-quality facets |
+| PySpark, Snowpark | `Dataset.from_spark`, `Dataset.from_snowpark` |
+
+## Browse rules and track progress
+```python
+nk.catalog()                      # every built-in rule by domain and pillar
+before = nk.run(df, suite)
+after = nk.run(fixed_df, suite)
+after.compare(before)             # score change, new failures, fixed checks
+```
+
+## Command line
+```bash
+nikasham scan customers.csv
+nikasham suggest customers.csv -o suite.yaml
+nikasham run customers.csv --suite suite.yaml --meta meta.yaml --regions EU,IN --storage-region eastus --out report --fail-on-severity critical
+nikasham packs
+nikasham rules
+```
+Exit code 1 makes it a CI gate.
+
+## Limits
+- Spark and Snowflake tables are **sampled into pandas** (default 100,000 rows). Checks that need every row (exact uniqueness across billions of rows) are not pushed down to the engine yet.
+- Personal-data detection is best effort. Review the inventory and declare protections in metadata.
+- Policy packs encode common obligations that can be tested on data and metadata. Organisational duties (DPO, breach notices, DPIAs) cannot be checked from a table.
+- Tested on Python 3.9 to 3.13 with pandas 2.3 and 3.x. pandas 1.5 is supported by design but not tested yet.

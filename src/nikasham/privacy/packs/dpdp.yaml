@@ -1,0 +1,70 @@
+# Starting-point rules, not legal advice. Review with your privacy counsel.
+id: dpdp
+name: India Digital Personal Data Protection Act, 2023
+short: DPDP
+reference: Act No. 22 of 2023
+applies_to:
+- IN
+notes: Sec. 16 allows transfers except to countries the Government restricts by notification; sector rules
+  (for example RBI payment-data localisation) can still require storage in India. Add your own notified
+  list as a custom pack.
+checks:
+- id: protect
+  type: protect
+  title: Personal data must be protected in analytical stores
+  categories:
+  - direct_identifier
+  - contact
+  - government_id
+  - financial
+  - online_identifier
+  accepted:
+  - masked
+  - hashed
+  - encrypted
+  - tokenized
+  - removed
+  severity: high
+  reference: Sec. 8(5) reasonable security safeguards
+- id: accountability
+  type: require_metadata
+  title: Accountability records are declared
+  fields:
+  - owner
+  - lawful_basis
+  - retention_days
+  - subject_key
+  severity: medium
+  reference: Sec. 4–6 consent; Sec. 8(7) erasure; Sec. 11–13 rights
+- id: retention
+  type: retention
+  title: A retention period is defined
+  max_days: null
+  severity: medium
+  reference: Sec. 8(7)
+- id: children
+  type: minors
+  title: Data about people under 18 needs parental consent
+  age_below: 18
+  severity: critical
+  reference: Sec. 9
+- id: transfer
+  type: transfer
+  title: Storage location is declared for cross-border review
+  allowed:
+  - IN
+  - EU
+  - GB
+  - US
+  - CA
+  - AU
+  - SG
+  - JP
+  - KR
+  - CH
+  - NZ
+  - BR
+  - AE
+  - HK
+  severity: medium
+  reference: Sec. 16

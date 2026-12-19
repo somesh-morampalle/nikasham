@@ -1,0 +1,55 @@
+# Starting-point rules, not legal advice. Review with your privacy counsel.
+id: hipaa
+name: US HIPAA Privacy Rule (de-identification)
+short: HIPAA
+reference: 45 CFR §164.514
+applies_to:
+- US-HIPAA
+- HIPAA
+- US-HEALTH
+notes: Safe Harbor also restricts dates (except year), ZIP codes below 3 digits and ages above 89. Expert
+  determination is out of scope.
+checks:
+- id: protect
+  type: protect
+  title: The 18 Safe Harbor identifier types must be removed or protected
+  categories:
+  - direct_identifier
+  - contact
+  - government_id
+  - financial
+  - online_identifier
+  - location
+  - biometric
+  - quasi_identifier
+  accepted:
+  - masked
+  - hashed
+  - encrypted
+  - tokenized
+  - removed
+  severity: high
+  reference: §164.514(b)(2) Safe Harbor identifiers
+- id: phi_protected
+  type: protect
+  title: Health data is protected at rest
+  categories:
+  - health
+  accepted:
+  - encrypted
+  - masked
+  - tokenized
+  - hashed
+  - removed
+  severity: critical
+  reference: Security Rule §164.312
+- id: accountability
+  type: require_metadata
+  title: Accountability records are declared
+  fields:
+  - owner
+  - steward
+  - classification
+  - retention_days
+  severity: medium
+  reference: §164.316, §164.530(j)
