@@ -1,6 +1,6 @@
 # Nikasham
 
-**Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs inside Databricks, Microsoft Fabric and Snowflake notebooks, or on your laptop.
+**Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
 
 ```python
 import nikasham as nk
