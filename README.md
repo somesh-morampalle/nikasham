@@ -11,7 +11,7 @@
 
 # Nikasham
 
-**Data quality, governance and privacy checks in one small Python library.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
+**Data quality, governance and privacy checks in one small Python library, for tables and for the documents behind your AI assistants.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
 
 *Nikasham* comes from the Sanskrit *nikasha*, the touchstone that jewellers rub gold against to test it. Nikasham does that for your data: one call, one trust score, and a list of what to fix first.
 
@@ -19,6 +19,7 @@
 
 - **Simple first.** `nk.check("customers.csv")` needs no setup. It learns rules from the data, adds ones for your use case, and tells you the few problems that matter, each with a hint on how to fix it.
 - **Quality, governance and privacy in one score.** 27 quality rules, 7 governance rules and personal-data checks against 8 country policy packs. See the [rule gallery](docs/rules.md).
+- **AI readiness for documents.** `nk.check_documents("kb/")` checks a knowledge base before it feeds a chatbot or RAG index: personal data, passwords and keys, hidden instructions aimed at the AI, stale and duplicate content, missing owners and labels. See [AI readiness](docs/ai-readiness.md).
 - **Reports people will open.** An interactive dashboard, an Excel list of test cases, CSV, JSON, Markdown and optional charts.
 - **Built not to break.** Odd tables, one broken rule or one bad table never stop a run.
 - **Yours to extend.** Add rules, use cases and policy packs in code or as plugins.
@@ -67,6 +68,30 @@ Scores come from your data and the metadata you give. Privacy packs are a starti
 - **Trend and AI-ready:** `history="runs.jsonl"` shows the change since the last run. `report.to_llm()` gives an assistant a compact summary.
 - **Stable:** a versioned JSON report schema, a deprecation policy, and CI on Python 3.9 to 3.13 including the oldest allowed dependencies.
 
+### AI readiness: documents before they feed a chatbot
+
+A company assistant repeats whatever its documents say. Check them first:
+
+```python
+rep = nk.check_documents("knowledge_base/", regions=["IN", "EU"], metadata="nikasham-docs.yaml")
+rep.ready_chunks(redact=True)      # the chunks you can index today, personal data replaced by [EMAIL], [PHONE] ...
+```
+
+```bash
+nikasham ai-ready knowledge_base/ --regions IN,EU --fail-on-severity critical --ready-chunks ready.jsonl --redact
+```
+
+```text
+nikasham · AI readiness · acme-helpdesk (12 documents, 12 chunks, 5 ready to index)
+AI readiness score 81.7 / 100 · Not ready: critical problems
+  1. [critical] Passwords, keys or tokens in the documents
+     1 of 11 chunks (9.1%) in 1 document(s) hold credentials: PASSWORD 1, AWS_ACCESS_KEY 1
+  2. [critical] GDPR · Sensitive data kept out of the AI index (Art. 9)
+  ...
+```
+
+It reads text, Markdown, HTML, PDF and CSV, checks for personal data (with the same checksums and country packs as for tables), credentials, prompt injection and invisible text, stale and near-duplicate content, unreadable files, and missing owners or classification labels. The dashboard, Excel and JSON reports name documents and chunks but never contain their text. The worked example on synthetic data is in [docs/ai-readiness.md](https://github.com/somesh-morampalle/nikasham/blob/main/docs/ai-readiness.md).
+
 ### More control
 
 Everything above sits on top of the full API:
@@ -81,6 +106,7 @@ report.export("out")                            # html, xlsx, csv, json, md
 
 ## Documentation
 - **[Rule gallery](https://github.com/somesh-morampalle/nikasham/blob/main/docs/rules.md):** every built-in rule and policy pack, generated from the code.
+- **[AI readiness](https://github.com/somesh-morampalle/nikasham/blob/main/docs/ai-readiness.md):** check documents before they feed a chatbot or RAG index, with a worked example.
 - **[How-to guide](https://github.com/somesh-morampalle/nikasham/blob/main/docs/how-to.md):** step-by-step recipes, from a first run to CI gates, notebooks, custom rules and custom policy packs.
 - **[Stability and extending](https://github.com/somesh-morampalle/nikasham/blob/main/docs/stability.md):** what stays stable, the deprecation policy, plugins and custom use cases.
 - **[Architecture](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
@@ -92,6 +118,7 @@ pip install nikasham                      # core
 pip install "nikasham[presidio]"          # + Microsoft Presidio for names/places in free text
 pip install "nikasham[pandera]"           # + import pandera schemas
 pip install "nikasham[charts]"            # + matplotlib charts in reports
+pip install "nikasham[pdf]"               # + read PDF files in the AI readiness check
 ```
 In Databricks / Fabric: `%pip install nikasham`. In Snowflake notebooks add `nikasham` from the package picker.
 
@@ -218,14 +245,16 @@ nikasham use-cases
 nikasham scan customers.csv
 nikasham suggest customers.csv -o suite.yaml
 nikasham run customers.csv --suite suite.yaml --meta meta.yaml --regions EU,IN --storage-region eastus --out report --fail-on-severity critical
+nikasham ai-ready knowledge_base/ --meta nikasham-docs.yaml --regions IN --fail-on-severity critical --out ai_report
 nikasham packs
 nikasham rules
 ```
-Exit code 1 makes it a CI gate (`check --fail-under`, `run --fail-under`, `run --fail-on-severity`).
+Exit code 1 makes it a CI gate (`check --fail-under`, `run --fail-under`, `run --fail-on-severity`, `ai-ready --fail-on-severity`).
 
 ## Limits
 - Spark and Snowflake tables are **sampled into pandas** (default 100,000 rows). Checks that need every row (exact uniqueness across billions of rows) are not pushed down to the engine yet.
 - Personal-data detection is best effort. Review the inventory and declare protections in metadata.
+- In documents, names and addresses in running prose are found only when labelled ("Patient name: ..."), and prompt-injection checks catch known phrasings and hidden characters, not every possible wording.
 - Policy packs encode common obligations that can be tested on data and metadata. Organisational duties (DPO, breach notices, DPIAs) cannot be checked from a table.
 - Tested on Python 3.9 to 3.13 with pandas 2.3 and 3.x. pandas 1.5 is supported by design but not tested yet.
 

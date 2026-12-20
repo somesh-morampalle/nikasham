@@ -54,6 +54,8 @@ class DocumentReport(Report):
 
     def chunk_issues(self) -> pd.DataFrame:
         """One row per chunk: what keeps it out of the index (empty when it is ready). The text itself is not included."""
+        cached = getattr(self, "_chunk_issues", None)
+        if cached is not None: return cached.copy()
         df, flags, found = self.dataset.df, self._flags(), findings(self.ctx)
         rows = []
         for i in df.index:
@@ -62,7 +64,8 @@ class DocumentReport(Report):
             rows.append({"chunk_id": chunk_label(df, i), "document": df.at[i, DOC] if DOC in df.columns else "",
                          "words": int(df.at[i, "words"]) if "words" in df.columns else len(str(df.at[i, TEXT]).split()),
                          "ready": not why, "issues": "; ".join(why), "found": ", ".join(types)})
-        return pd.DataFrame(rows, columns=["chunk_id", "document", "words", "ready", "issues", "found"])
+        self._chunk_issues = pd.DataFrame(rows, columns=["chunk_id", "document", "words", "ready", "issues", "found"])
+        return self._chunk_issues.copy()
 
     def ready_chunks(self, redact: bool = False) -> pd.DataFrame:
         """The chunks that can go into an AI index today. ``redact=True`` also keeps chunks whose only problem is

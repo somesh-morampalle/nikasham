@@ -19,7 +19,8 @@ Step-by-step recipes for the common jobs. Each one stands on its own, so jump to
 15. [Add your own policy pack](#15-add-your-own-policy-pack)
 16. [Use it with other tools](#16-use-it-with-other-tools)
 17. [Big tables, trends, plugins and AI assistants](#17-big-tables-trends-plugins-and-ai-assistants)
-18. [Troubleshooting](#18-troubleshooting)
+18. [Check documents before they feed an AI assistant](#18-check-documents-before-they-feed-an-ai-assistant)
+19. [Troubleshooting](#19-troubleshooting)
 
 ## 1. Install
 
@@ -462,7 +463,26 @@ To share rules or use cases as a package, declare entry points in its `pyproject
 
 **What stays stable.** See [stability and extending](stability.md) for the public surface, the deprecation policy and the report schema version.
 
-## 18. Troubleshooting
+## 18. Check documents before they feed an AI assistant
+
+Point the AI readiness check at the folder your chatbot or RAG index reads:
+
+```python
+import nikasham as nk
+
+folder = nk.datasets.sample_documents("acme_helpdesk_docs")     # or your own folder of .md, .txt, .html, .pdf, .csv
+rep = nk.check_documents(folder, regions=["IN", "EU"], metadata=folder + "/nikasham-docs.yaml")
+rep.profile()                       # one row per document: owner, label, personal data found, status
+rep.ready_chunks(redact=True)       # what you can index today
+rep.export("ai_readiness")          # dashboard, Excel, csv, json, markdown
+```
+
+Give each document an owner, a classification and a review date in its front matter or in one metadata file, and set the
+labels the assistant may show with `allowed=["public", "internal"]`. In CI, `nikasham ai-ready docs/ --fail-on-severity critical`
+fails the build while credentials or sensitive data remain. Everything else, including the metadata format and the limits, is in
+[AI readiness](ai-readiness.md).
+
+## 19. Troubleshooting
 
 | What you see | What to do |
 |---|---|

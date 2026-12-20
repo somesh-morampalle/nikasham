@@ -10,6 +10,7 @@
 | `src/nikasham/plugins.py` | entry-point plugins |
 | `src/nikasham/rules/` and `governance/` | quality and governance rules (`@register`) |
 | `src/nikasham/privacy/` | personal-data detection, masking, policy packs (`packs/*.yaml`) |
+| `src/nikasham/readiness/` | AI readiness for documents: loading and chunking, text scanning (`textscan.py`), `doc_*` rules, `DocumentReport`, `check_documents()` |
 | `src/nikasham/report/` | `Report`, exports, charts, the dashboard (`template.html`, `dashboard.js`, `dashboard.css`) |
 | `src/nikasham/live.py` | the moving progress view |
 | `src/nikasham/cli.py` | the `nikasham` command |

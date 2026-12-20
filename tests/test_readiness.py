@@ -217,3 +217,36 @@ def test_markdown_front_matter_edge_cases(tmp_path):
     assert pd.isna(a.owner) and "unclosed" in a.text                     # bad YAML stays as text, nothing invented
     assert (b.owner, b.classification, b.last_reviewed) == ("Docs Team", "public", "2026-01-05")
     assert re.match(r"\d{4}-\d{2}-\d{2}", a.last_reviewed) and a.date_source == "file date"
+
+
+def _text_pdf(text: str) -> bytes:
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offs = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out)); out += f"{i} 0 obj\n".encode() + o + b"\nendobj\n"
+    x = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + b"".join(f"{o:010d} 00000 n \n".encode() for o in offs)
+    return bytes(out + f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n".encode())
+
+
+def test_pdf_text_is_checked(tmp_path):
+    pytest.importorskip("pypdf")
+    (tmp_path / "memo.pdf").write_bytes(_text_pdf("Please send the signed form to priya.n@example.com before Friday morning"))
+    r = nk.check_documents(tmp_path, quiet=True, live=False)
+    st = _status(r)
+    assert st["doc_text_extracted"] == "PASS" and st["doc_personal_data"] == "FAIL"
+
+
+def test_pdf_without_pypdf_is_reported_not_raised(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, "pypdf", None)
+    (tmp_path / "memo.pdf").write_bytes(_text_pdf("Some words in a PDF file that cannot be read here"))
+    (tmp_path / "note.md").write_text("Plain words that can be read without any extra package installed.")
+    with pytest.warns(UserWarning):
+        r = nk.check_documents(tmp_path, quiet=True, live=False)
+    res = next(x for x in r.results if x.rule_id == "doc_text_extracted")
+    assert res.failed == 1 and "pip install 'nikasham[pdf]'" in res.samples[0]["value"]

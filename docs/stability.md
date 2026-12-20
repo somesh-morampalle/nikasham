@@ -16,6 +16,7 @@ These are the public surface. They change only with a deprecation period (below)
 - The exact score for the same data when rules are added or tuned. Pin a version, or track `nk.history()`, if you compare scores across upgrades.
 - Anything not listed above, including everything inside underscore-prefixed modules.
 - The contents of country policy packs, which follow changes in the law. They are a starting point, not legal advice.
+- The AI readiness feature (`check_documents`, `load_documents`, `scan_text`, `redact_text`, `nikasham ai-ready` and the `doc_*` rules) is new. Its names, defaults and patterns may change in a minor release until it is listed above.
 
 ## Deprecation policy
 A feature that goes away is first kept for at least two minor releases, emits a `DeprecationWarning` that names the replacement, and is listed in the release notes. Breaking changes ship only in a new major version.

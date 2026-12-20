@@ -18,6 +18,13 @@ _PILLAR_MEANING = {
     "Stability": "The data has not drifted from what is normal",
 }
 
+_DOC_PILLAR = {
+    "Completeness": "Every document gives readable text",
+    "Timeliness": "Documents were reviewed recently",
+    "Uniqueness": "No duplicate or near-duplicate text",
+    "Validity": "Chunks are a useful size for retrieval",
+}
+
 _POLICY_FIX = {
     "protect": "Mask the listed columns (nk.mask or nk.protect) or write down how they are protected in the table's metadata.",
     "special_categories": "Declare a lawful basis in metadata and protect the sensitive columns.",
@@ -147,7 +154,7 @@ def scorecard(report) -> pd.DataFrame:
     if "governance" in d: add("Governance", d["governance"], "Does every document have an owner and a label?" if docs else "Are owners, descriptions and retention written down?")
     if "privacy" in d: add("Privacy", d["privacy"], "Is personal data kept out of the AI index, and are country rules met?" if docs else "Is personal data protected and are country rules met?")
     if "security" in d: add("Security", d["security"], "Is the text free of credentials and hidden instructions for the AI?")
-    for k, v in s["by_pillar"].items(): add(f"  {k}", v, _PILLAR_MEANING.get(k, ""))
+    for k, v in s["by_pillar"].items(): add(f"  {k}", v, (_DOC_PILLAR if docs else _PILLAR_MEANING).get(k, ""))
     for k, v in s["by_policy"].items():
         pk = next((p for p in report.packs if p.id == k), None)
         add(f"  Policy: {pk.short if pk else k}", v, "Score against this rulebook. A starting point, not legal advice.")
@@ -166,8 +173,10 @@ def summary_text(report, top: int = 5) -> str:
     s = report.summary(); sev = s["failed_by_severity"]
     d = s["by_domain"]; parts = [f"{k.title()} {v:.1f}" for k, v in d.items()]
     if s.get("kind") == "documents":
+        verdict = ("Not ready: critical problems" if sev["critical"] else "Not ready yet: high-severity problems" if sev["high"]
+                   else label(s["score"]))       # one leaked key matters more than the average says
         lines = [f"nikasham · AI readiness · {s['dataset']} ({s['documents']:,} documents, {s['chunks']:,} chunks, {s['chunks_ready']:,} ready to index)",
-                 f"AI readiness score {s['score']:.1f} / 100 · {label(s['score'])}", "   ".join(parts)]
+                 f"AI readiness score {s['score']:.1f} / 100 · {verdict}", "   ".join(parts)]
     else:
         lines = [f"nikasham · {s['dataset']} ({s['rows']:,} rows × {s['columns']} columns)",
                  f"Trust score {s['score']:.1f} / 100 · {label(s['score'])}", "   ".join(parts)]
