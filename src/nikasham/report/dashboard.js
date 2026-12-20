@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 var D=JSON.parse(document.getElementById('report-data').textContent);
-var S=D.summary,R=D.results;
+var S=D.summary,R=D.results,DOCS=D.meta.kind==='documents';
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){if(k==='class')e.className=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]);}
  for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(c.nodeType?c:document.createTextNode(String(c)));}return e;}
 function chip(t,cls){return h('span',{class:'chip '+(cls||t)},t);}
@@ -14,15 +14,17 @@ var app=document.getElementById('app'),wrap=h('div',{class:'wrap'});app.appendCh
 /* header */
 var dark=matchMedia('(prefers-color-scheme: dark)').matches;function setDark(){document.documentElement.classList.toggle('dark',dark);}setDark();
 wrap.appendChild(h('header',{},
- h('div',{},h('h1',{},'Data trust report · ',h('b',{},D.meta.dataset)),
-  h('div',{class:'sub'},S.rows.toLocaleString()+' rows × '+S.columns+' columns · '+D.meta.generated+(D.meta.sampled?' · sample of '+D.meta.total_rows.toLocaleString()+' rows':'')+(D.meta.regions.length?' · subjects in '+D.meta.regions.join(', '):'')+(D.meta.storage_region?' · stored in '+D.meta.storage_region:''))),
+ h('div',{},h('h1',{},DOCS?'AI readiness report · ':'Data trust report · ',h('b',{},D.meta.dataset)),
+  h('div',{class:'sub'},(DOCS?S.documents.toLocaleString()+' documents · '+S.chunks.toLocaleString()+' chunks · '+S.chunks_ready.toLocaleString()+' ready to index':S.rows.toLocaleString()+' rows × '+S.columns+' columns')+' · '+D.meta.generated+(D.meta.sampled?' · sample of '+D.meta.total_rows.toLocaleString()+' rows':'')+(D.meta.regions.length?' · subjects in '+D.meta.regions.join(', '):'')+(D.meta.storage_region?' · stored in '+D.meta.storage_region:''))),
  h('div',{class:'tools'},
   h('button',{class:'btn',onclick:function(){dl('report.json','application/json',JSON.stringify(D,null,2));}},'Download JSON'),
   h('button',{class:'btn',onclick:function(){var c=['rule_id','name','domain','pillar','severity','column','status','pass_rate','total','failed','message','policy'];dl('checks.csv','text/csv',csv(R,c));}},'Download test cases (CSV)'),
   h('button',{class:'btn',onclick:function(){window.print();}},'Print / PDF'),
   h('button',{class:'btn','aria-label':'Toggle dark mode',onclick:function(){dark=!dark;setDark();}},'Dark / light'))));
 
-var tabs=[['overview','Overview'],['checks','Checks'],['quality','Quality'],['governance','Governance'],['privacy','Privacy & policies'],['data','Data profile']];
+var tabs=[['overview','Overview'],['checks','Checks'],['quality','Quality'],['governance','Governance'],['privacy','Privacy & policies']];
+if(R.some(function(r){return r.domain==='security';}))tabs.push(['security','Security']);
+tabs.push(['data',DOCS?'Documents':'Data profile']);
 if(D.charts&&Object.keys(D.charts).length)tabs.push(['charts','Charts']);
 var tabbar=h('div',{class:'tabs',role:'tablist'}),panels={};
 tabs.forEach(function(t,i){var b=h('button',{class:'tab',role:'tab',id:'t-'+t[0],'aria-selected':i===0?'true':'false','aria-controls':'p-'+t[0],onclick:function(){sel(t[0]);}},t[1]);tabbar.appendChild(b);
@@ -60,10 +62,10 @@ function checksView(list,cap){var box=h('div',{}),dom=h('select',{'aria-label':'
  var ring=h('div',{},(function(){var ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 120 120');s.setAttribute('width','150');s.setAttribute('height','150');s.setAttribute('role','img');s.setAttribute('aria-label','Overall score '+sc+' out of 100');
   var c=2*Math.PI*50;[['var(--chip)',c],[col(sc),c*sc/100]].forEach(function(a){var k=document.createElementNS(ns,'circle');k.setAttribute('cx',60);k.setAttribute('cy',60);k.setAttribute('r',50);k.setAttribute('fill','none');k.setAttribute('stroke',a[0]);k.setAttribute('stroke-width',12);k.setAttribute('stroke-linecap','round');k.setAttribute('stroke-dasharray',a[1]+' '+c);k.setAttribute('transform','rotate(-90 60 60)');s.appendChild(k);});
   var t=document.createElementNS(ns,'text');t.setAttribute('x',60);t.setAttribute('y',68);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','28');t.setAttribute('font-weight','700');t.setAttribute('fill','currentColor');t.textContent=sc;s.appendChild(t);return s;})());
- var hero=h('div',{class:'card hero'},ring,h('div',{},h('h2',{},'Overall trust score'),h('div',{style:'font-size:20px;font-weight:700'},S.passed?'No high or critical failures':'Needs attention: high or critical checks failed'),
+ var hero=h('div',{class:'card hero'},ring,h('div',{},h('h2',{},DOCS?'AI readiness score':'Overall trust score'),h('div',{style:'font-size:20px;font-weight:700'},S.passed?'No high or critical failures':'Needs attention: high or critical checks failed'),
   h('div',{class:'sub'},S.checks_passed+' of '+S.checks+' checks passed. Score weights failures by severity.')));
  var f=S.failed_by_severity;
- p.appendChild(h('div',{class:'grid g4'},hero,h('div',{class:'card kpi'},h('b',{},S.checks_failed),h('span',{},'checks failed')),h('div',{class:'card kpi'},h('b',{style:'color:'+(f.critical?'var(--bad)':'inherit')},f.critical),h('span',{},'critical failures')),h('div',{class:'card kpi'},h('b',{},S.pii_columns),h('span',{},'personal-data columns found'))));
+ p.appendChild(h('div',{class:'grid g4'},hero,h('div',{class:'card kpi'},h('b',{},S.checks_failed),h('span',{},'checks failed')),h('div',{class:'card kpi'},h('b',{style:'color:'+(f.critical?'var(--bad)':'inherit')},f.critical),h('span',{},'critical failures')),h('div',{class:'card kpi'},h('b',{},S.pii_columns),h('span',{},DOCS?'documents with personal data':'personal-data columns found'))));
  function bars(title,obj){var c=h('div',{class:'card'},h('h2',{},title));var ks=Object.keys(obj);if(!ks.length)c.appendChild(h('div',{class:'note'},'Nothing to show.'));ks.forEach(function(k){c.appendChild(h('div',{class:'bar'},h('span',{class:'cap'},k),h('div',{class:'t'},h('i',{style:'width:'+obj[k]+'%;background:'+col(obj[k])})),h('b',{},obj[k])));});return c;}
  var pol={};D.policies.forEach(function(x){pol[x.policy]=x.score;});
  p.appendChild(h('div',{class:'grid g2',style:'margin-top:14px'},bars('Areas',S.by_domain),bars('Quality pillars',S.by_pillar)));
@@ -72,6 +74,7 @@ function checksView(list,cap){var box=h('div',{}),dom=h('select',{'aria-label':'
 panels.checks.appendChild(checksView(R,'All checks (these are your test cases)'));
 panels.quality.appendChild(checksView(R.filter(function(r){return r.domain==='quality';}),'Data quality checks'));
 panels.governance.appendChild(checksView(R.filter(function(r){return r.domain==='governance';}),'Governance checks'));
+if(panels.security)panels.security.appendChild(checksView(R.filter(function(r){return r.domain==='security';}),'Security checks: credentials and instructions aimed at AI'));
 /* privacy */
 (function(){var p=panels.privacy;
  p.appendChild(h('h2',{class:'note'},'Policy compliance'));
@@ -81,10 +84,12 @@ panels.governance.appendChild(checksView(R.filter(function(r){return r.domain===
   R.filter(function(r){return r.policy&&pk.id===r.policy;}).forEach(function(r){c.appendChild(h('div',{class:'chk'},chip(r.status),h('div',{},r.name.replace(/^[^·]*· /,''),h('small',{},r.message+(r.reference?' ['+r.reference+']':'')))));});
   if(pk.notes)c.appendChild(h('div',{class:'note'},'Note: '+pk.notes));g.appendChild(c);});p.appendChild(g);
  p.appendChild(h('h2',{class:'note',style:'margin-top:18px'},'Personal data inventory'));
- p.appendChild(table(D.pii,[{k:'column',t:'Column'},{k:'entity',t:'Type'},{k:'category',t:'Category'},{k:'special',t:'Sensitive'},{k:'confidence',t:'Confidence'},{k:'method',t:'Found by'},{k:'protection',t:'Protection',empty:'none detected'}],{caption:'Detected from values and column names',sort:'confidence'}));
+ if(DOCS)p.appendChild(table(D.pii,[{k:'column',t:'Document'},{k:'entity',t:'Type'},{k:'category',t:'Category'},{k:'special',t:'Sensitive'},{k:'chunks',t:'Chunks'},{k:'found',t:'Times found'},{k:'method',t:'Found by'}],{caption:'Found in the document text. Values are never shown',sort:'chunks'}));
+ else p.appendChild(table(D.pii,[{k:'column',t:'Column'},{k:'entity',t:'Type'},{k:'category',t:'Category'},{k:'special',t:'Sensitive'},{k:'confidence',t:'Confidence'},{k:'method',t:'Found by'},{k:'protection',t:'Protection',empty:'none detected'}],{caption:'Detected from values and column names',sort:'confidence'}));
  p.appendChild(h('div',{class:'note'},'Detection is a best effort. Review the inventory and declare protections in metadata. Policy packs are starting points, not legal advice.'));
 })();
-panels.data.appendChild(table(D.profile,[{k:'column',t:'Column'},{k:'type',t:'Type'},{k:'null_pct',t:'Null %'},{k:'unique',t:'Distinct'},{k:'min',t:'Min'},{k:'max',t:'Max'},{k:'personal_data',t:'Personal data'},{k:'example',t:'Example'}],{caption:'Column profile'}));
+if(DOCS)panels.data.appendChild(table(D.profile,[{k:'document',t:'Document'},{k:'type',t:'Type'},{k:'chunks',t:'Chunks'},{k:'owner',t:'Owner',empty:'none'},{k:'classification',t:'Label',empty:'none'},{k:'last_reviewed',t:'Reviewed'},{k:'personal_data',t:'Personal data'},{k:'ready_chunks',t:'Ready chunks'},{k:'status',t:'Status',cls:'m'}],{caption:'Document inventory (no document text is stored in this report)'}));
+else panels.data.appendChild(table(D.profile,[{k:'column',t:'Column'},{k:'type',t:'Type'},{k:'null_pct',t:'Null %'},{k:'unique',t:'Distinct'},{k:'min',t:'Min'},{k:'max',t:'Max'},{k:'personal_data',t:'Personal data'},{k:'example',t:'Example'}],{caption:'Column profile'}));
 
 /* charts: static SVGs drawn with matplotlib when it was installed at report time; their colours follow the page theme */
 if(panels.charts){var grid=h('div',{class:'cgrid'});['overview','domains','pillars','policies','severity','nulls'].forEach(function(k){var c=D.charts[k];if(!c)return;

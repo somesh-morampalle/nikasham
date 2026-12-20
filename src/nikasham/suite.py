@@ -90,8 +90,13 @@ def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional
     rules: List[Rule] = list(suite.rules) + (baseline(gov) if gov else [])
     for pk in packs: rules += [PolicyCheck(pk, c) for c in pk.checks]
 
+    return Report(ds, evaluate(rules, ctx, ds.name, live, pace), ctx, packs, suite)
+
+
+def evaluate(rules: List[Rule], ctx: Context, name: str = "dataset", live: Optional[bool] = None, pace: float = 0.03) -> List[Result]:
+    """Evaluate rules one by one with the live view. A broken rule becomes a failed check, never an exception."""
     from . import live as _live
-    view = _live.start(live, ds.name, len(rules), pace)
+    view = _live.start(live, name, len(rules), pace)
     counts: Dict[str, int] = {}
     results: List[Result] = []
     for r in rules:
@@ -109,4 +114,4 @@ def run(data, suite: Optional[Suite] = None, *, metadata=None, regions: Optional
                 except Exception: pass
                 view = None
     if view: view.finish()
-    return Report(ds, results, ctx, packs, suite)
+    return results

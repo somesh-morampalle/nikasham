@@ -9,7 +9,7 @@ WEIGHT = {"low": 1, "medium": 2, "high": 3, "critical": 5}
 # The classic data quality pillars, plus Stability (drift) which most teams add.
 PILLARS = ("Completeness", "Uniqueness", "Validity", "Accuracy",
            "Consistency", "Timeliness", "Integrity", "Stability")
-DOMAINS = ("quality", "governance", "privacy")
+DOMAINS = ("quality", "governance", "privacy", "security")   # security: credentials and AI instructions in documents
 
 
 @dataclass

@@ -79,8 +79,34 @@ def _governance(r) -> Dict[str, str]:
     return {"title": r.name, "why": r.message, "fix": fix}
 
 
+_DOC = {  # AI readiness rules: (title, fix). "why" is the rule's own message.
+    "doc_personal_data": ("Personal data in documents bound for the AI index",
+                          "Redact it before indexing (report.ready_chunks(redact=True) or nk.redact_text), or remove these passages at the source."),
+    "doc_secrets": ("Passwords, keys or tokens in the documents",
+                    "Remove them from the documents and rotate every credential listed, since anyone who saw the text may have it."),
+    "doc_prompt_injection": ("Hidden instructions aimed at the AI",
+                             "Delete the instruction text at the source and find who added it. Do not index these chunks until it is gone."),
+    "doc_stale": ("Documents are out of date", "Ask each owner to review the document and record the date (last_reviewed), or retire it from the index."),
+    "doc_duplicates": ("Duplicate or near-duplicate text", "Keep one current copy and retire the others, so the assistant cannot quote an old version."),
+    "doc_text_extracted": ("Documents with no usable text", "Export a text-based PDF or run OCR, or fix the file encoding, then check again."),
+    "doc_chunk_size": ("Chunks of an unhelpful size", "Merge very short chunks and split very long ones (chunk_words= when loading)."),
+    "doc_owner": ("Documents without an owner", "Name an owner for each document (owner in front matter or the metadata file)."),
+    "doc_classification": ("Documents without a classification label", "Label each document (public, internal, confidential or restricted)."),
+    "doc_access_level": ("Documents above the assistant's access level",
+                         "Remove these documents from this assistant's sources, or serve them only to people cleared to read them."),
+}
+
+
+def _readiness(r) -> Dict[str, str]:
+    title, fix = _DOC.get(_base(r), (r.name, "Open the report to see which documents are affected."))
+    return {"title": title, "why": r.message, "fix": fix}
+
+
 def _privacy(r) -> Dict[str, str]:
     suffix = _base(r).split(".")[-1]
+    if suffix.startswith("ai_"):
+        return {"title": r.name + (f" ({r.reference})" if r.reference else ""), "why": r.message,
+                "fix": "Redact or remove this data before it reaches the AI index (report.ready_chunks(redact=True)), and keep a record of why it is there."}
     fix = _POLICY_FIX.get(suffix) or {
         "pii_protected": "Mask the personal-data columns or declare how they are protected.",
         "no_pii": "Remove the personal-data columns from this table.",
@@ -90,7 +116,7 @@ def _privacy(r) -> Dict[str, str]:
 
 
 def finding(r) -> Dict[str, str]:
-    d = {"quality": _quality, "governance": _governance, "privacy": _privacy}.get(r.domain, _quality)(r)
+    d = _readiness(r) if _base(r).startswith("doc_") else {"quality": _quality, "governance": _governance, "privacy": _privacy}.get(r.domain, _quality)(r)
     return {"severity": r.severity, "area": r.domain, "column": r.column or "", "policy": r.policy or "", **d}
 
 
@@ -113,17 +139,25 @@ def scorecard(report) -> pd.DataFrame:
     s = report.summary(); rows = []
     def add(metric, value, meaning, scored=True):
         rows.append({"metric": metric, "value": value, "status": status(value) if scored else "", "what it means": meaning})
-    add("Trust score", s["score"], "One number for the whole table. 90 and above is good.")
+    docs = s.get("kind") == "documents"
+    if docs: add("AI readiness score", s["score"], "One number for the whole document collection. 90 and above is good.")
+    else: add("Trust score", s["score"], "One number for the whole table. 90 and above is good.")
     d = s["by_domain"]
-    if "quality" in d: add("Quality", d["quality"], "Is the data correct and complete?")
-    if "governance" in d: add("Governance", d["governance"], "Are owners, descriptions and retention written down?")
-    if "privacy" in d: add("Privacy", d["privacy"], "Is personal data protected and are country rules met?")
+    if "quality" in d: add("Quality", d["quality"], "Is the text readable, current and free of duplicates?" if docs else "Is the data correct and complete?")
+    if "governance" in d: add("Governance", d["governance"], "Does every document have an owner and a label?" if docs else "Are owners, descriptions and retention written down?")
+    if "privacy" in d: add("Privacy", d["privacy"], "Is personal data kept out of the AI index, and are country rules met?" if docs else "Is personal data protected and are country rules met?")
+    if "security" in d: add("Security", d["security"], "Is the text free of credentials and hidden instructions for the AI?")
     for k, v in s["by_pillar"].items(): add(f"  {k}", v, _PILLAR_MEANING.get(k, ""))
     for k, v in s["by_policy"].items():
         pk = next((p for p in report.packs if p.id == k), None)
         add(f"  Policy: {pk.short if pk else k}", v, "Score against this rulebook. A starting point, not legal advice.")
-    add("Rows checked", s["rows"], "", scored=False); add("Columns", s["columns"], "", scored=False)
-    add("Personal-data columns", s["pii_columns"], "Columns found to hold personal data.", scored=False)
+    if docs:
+        add("Documents", s["documents"], "", scored=False); add("Chunks", s["chunks"], "", scored=False)
+        add("Chunks ready to index", s["chunks_ready"], "Chunks with nothing that blocks them from the AI index.", scored=False)
+        add("Documents with personal data", s["pii_documents"], "Documents whose text holds personal data.", scored=False)
+    else:
+        add("Rows checked", s["rows"], "", scored=False); add("Columns", s["columns"], "", scored=False)
+        add("Personal-data columns", s["pii_columns"], "Columns found to hold personal data.", scored=False)
     add("Checks passed", s["checks_passed"], f"Out of {s['checks']} checks.", scored=False)
     return pd.DataFrame(rows).astype({"value": object})
 
@@ -131,8 +165,12 @@ def scorecard(report) -> pd.DataFrame:
 def summary_text(report, top: int = 5) -> str:
     s = report.summary(); sev = s["failed_by_severity"]
     d = s["by_domain"]; parts = [f"{k.title()} {v:.1f}" for k, v in d.items()]
-    lines = [f"nikasham · {s['dataset']} ({s['rows']:,} rows × {s['columns']} columns)",
-             f"Trust score {s['score']:.1f} / 100 · {label(s['score'])}", "   ".join(parts)]
+    if s.get("kind") == "documents":
+        lines = [f"nikasham · AI readiness · {s['dataset']} ({s['documents']:,} documents, {s['chunks']:,} chunks, {s['chunks_ready']:,} ready to index)",
+                 f"AI readiness score {s['score']:.1f} / 100 · {label(s['score'])}", "   ".join(parts)]
+    else:
+        lines = [f"nikasham · {s['dataset']} ({s['rows']:,} rows × {s['columns']} columns)",
+                 f"Trust score {s['score']:.1f} / 100 · {label(s['score'])}", "   ".join(parts)]
     if s["checks_failed"]:
         crit = f" ({sev['critical']} critical)" if sev["critical"] else ""
         lines.append(f"{s['checks_failed']} of {s['checks']} checks need attention{crit}.")

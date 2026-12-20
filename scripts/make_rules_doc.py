@@ -12,7 +12,7 @@ import nikasham as nk
 from nikasham.privacy import available_packs, load_pack
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "rules.md"
-TITLES = {"quality": "Data quality", "governance": "Governance", "privacy": "Privacy"}
+TITLES = {"quality": "Data quality", "governance": "Governance", "privacy": "Privacy", "security": "Security"}
 
 
 def render() -> str:
@@ -20,13 +20,15 @@ def render() -> str:
     out = ["# Rule gallery", "",
            "Every built-in rule, with its domain, pillar and default severity. This page is generated from the code by `scripts/make_rules_doc.py`; do not edit it by hand.",
            "", f"{len(c)} rules. In Python they live in `nikasham.rules`, for example `nk.rules.not_null(\"email\")`. Browse them any time with `nk.catalog()` or `nikasham rules`.", ""]
-    for d in ("quality", "governance", "privacy"):
+    for d in ("quality", "governance", "privacy", "security"):
         sub = c[c["domain"] == d]
         if sub.empty: continue
         out += [f"## {TITLES[d]} ({len(sub)})", "", "| Rule | Pillar | Default severity | What it checks |", "|---|---|---|---|"]
         for _, r in sub.iterrows():
             out.append(f"| `{r['rule']}` | {r['pillar']} | {r['default_severity']} | {r['description']} |")
         out.append("")
+    out += ["Rules whose name starts with `doc_` are the AI readiness checks. They run on documents cut into chunks, "
+            "through `nk.check_documents()` or `nikasham ai-ready`. See [AI readiness](ai-readiness.md).", ""]
     out += ["## Country policy packs", "", "Each pack is a YAML file that turns clauses of a law into checks. They are starting points, not legal advice.", "",
             "| Pack | Short name | Applies to | Law |", "|---|---|---|---|"]
     for p in available_packs():

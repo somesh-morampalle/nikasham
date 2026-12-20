@@ -28,7 +28,7 @@ def render_html(report, charts=None) -> str:
     data = json.dumps(d, default=_jsonable).replace("</", "<\\/").replace("<!--", "<\\!--")
     env = Environment(autoescape=select_autoescape(["html"]))
     tpl = env.from_string((_DIR / "template.html").read_text(encoding="utf-8"))
-    return tpl.render(title=f"Nikasham · {report.dataset.name}", css=(_DIR / "dashboard.css").read_text(encoding="utf-8"),
+    return tpl.render(title=f"Nikasham · {'AI readiness · ' if getattr(report, 'kind', '') == 'documents' else ''}{report.dataset.name}", css=(_DIR / "dashboard.css").read_text(encoding="utf-8"),
                       js=(_DIR / "dashboard.js").read_text(encoding="utf-8"), data=data).replace("@@DATA@@", data)
 
 
@@ -42,14 +42,16 @@ def _md_table(df: pd.DataFrame, limit=60) -> str:
 
 def render_markdown(report, chart_files=None) -> str:
     """chart_files: {name: relative image path}, linked under a Charts heading."""
-    s = report.summary(); fr = report.frames()
-    out = [f"# Data trust report: {s['dataset']}", "", f"Generated {s['generated']} · **Score {s['score']}/100** · {s['checks_passed']}/{s['checks']} checks passed · "
-           f"{s['rows']:,} rows × {s['columns']} columns", "",
+    s = report.summary(); fr = report.frames(); docs = s.get("kind") == "documents"
+    head = (f"# AI readiness report: {s['dataset']}" if docs else f"# Data trust report: {s['dataset']}")
+    size = (f"{s['documents']:,} documents · {s['chunks']:,} chunks · {s['chunks_ready']:,} ready to index" if docs else f"{s['rows']:,} rows × {s['columns']} columns")
+    out = [head, "", f"Generated {s['generated']} · **Score {s['score']}/100** · {s['checks_passed']}/{s['checks']} checks passed · {size}", "",
            *(["## Charts", "", *[f"![{k}]({v})" for k, v in chart_files.items()], ""] if chart_files else []),
            "## Scores", "", _md_table(pd.DataFrame([{"area": k.title(), "score": v} for k, v in s["by_domain"].items()])),
            "## Quality pillars", "", _md_table(pd.DataFrame([{"pillar": k, "score": v} for k, v in s["by_pillar"].items()])),
            "## Policy compliance", "", _md_table(fr["policies"]), "## Failed checks", "", _md_table(report.failures()[["severity", "domain", "name", "message", "policy"]]),
-           "## Personal data found", "", _md_table(fr["personal_data"])]
+           "## Personal data found", "", _md_table(fr["personal_data"]),
+           *(["## Documents", "", _md_table(fr["documents"])] if docs else [])]
     return "\n".join(out)
 
 
@@ -57,7 +59,7 @@ def write_excel(report, path, charts=None) -> str:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
     names = {"summary": "Summary", "checks": "Test cases", "failed_rows": "Failed rows", "personal_data": "Personal data",
-             "policies": "Policies", "profile": "Profile", "metadata": "Metadata"}
+             "policies": "Policies", "profile": "Profile", "metadata": "Metadata", "documents": "Documents", "chunks": "Chunk issues"}
     with pd.ExcelWriter(path, engine="openpyxl") as xw:
         for key, df in report.frames().items():
             df.to_excel(xw, sheet_name=names[key], index=False)

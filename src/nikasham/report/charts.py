@@ -126,7 +126,9 @@ def _draw(report, kind, ax, ink, previous=None) -> bool:
         top = max(max(sev.values()), 1)
         _hbar(ax, [x.title() for x in k], [sev[x] for x in k], [_SEVERITY_COLOURS[x] for x in k], ink, TITLES[kind], xmax=float(top), fmt="{:.0f}")
     elif kind == "nulls":
-        prof = report.profile()[["column", "null_pct"]]; prof = prof[prof.null_pct > 0].sort_values("null_pct", ascending=False).head(15)
+        prof = report.profile()
+        if not {"column", "null_pct"} <= set(prof.columns): return False          # a document report has no columns to profile
+        prof = prof[["column", "null_pct"]]; prof = prof[prof.null_pct > 0].sort_values("null_pct", ascending=False).head(15)
         if prof.empty: return False
         v = [float(x) for x in prof.null_pct]; _hbar(ax, list(prof.column), v, [WARN if x < 20 else BAD for x in v], ink, TITLES[kind], xmax=max(max(v), 5.0), fmt="{:.1f}%")
     elif kind == "compare":

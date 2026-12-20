@@ -1,4 +1,4 @@
-"""Command line: nikasham run | scan | suggest | packs"""
+"""Command line: nikasham check | run | ai-ready | scan | suggest | packs | rules | use-cases"""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,18 @@ def main(argv=None) -> int:
     c.add_argument("--use-case", default=None, help="customers, finance, healthcare, hr, orders, marketing (folders: guessed from names)")
     c.add_argument("--regions", default="", help="for example EU,IN"); c.add_argument("--out", default=None, help="folder for report files")
     c.add_argument("--fail-under", type=float, default=None, help="exit 1 if the score is below this number")
+    d = sub.add_parser("ai-ready", help="check documents before they feed an AI assistant or RAG index")
+    d.add_argument("data", help="a folder or file of documents (txt, md, html, pdf, csv, jsonl)")
+    d.add_argument("--meta", default=None, help="YAML with collection, defaults and documents (owner, classification, last_reviewed)")
+    d.add_argument("--regions", default="", help="where the people in the documents live, for example EU,IN")
+    d.add_argument("--policies", default=""); d.add_argument("--storage-region", default=None, help="where the AI index is stored")
+    d.add_argument("--max-age-days", type=int, default=365, help="documents older than this count as out of date")
+    d.add_argument("--allow", default="public,internal", help="classification labels this assistant may show")
+    d.add_argument("--chunk-words", type=int, default=200); d.add_argument("--out", default=None, help="folder for report files")
+    d.add_argument("--ready-chunks", default=None, help="write the chunks that are safe to index to this .csv or .jsonl file")
+    d.add_argument("--redact", action="store_true", help="with --ready-chunks: keep chunks with personal data, values replaced by tags")
+    d.add_argument("--fail-under", type=float, default=None, help="exit 1 if the score is below this number")
+    d.add_argument("--fail-on-severity", choices=["high", "critical"], default=None, help="exit 1 if any check of this severity or worse fails")
     sub.add_parser("use-cases", help="list the ready-made starting points")
     s = sub.add_parser("scan", help="list personal data found in a file"); s.add_argument("data")
     g = sub.add_parser("suggest", help="write a starter rule file for a dataset"); g.add_argument("data"); g.add_argument("-o", "--out", default="suite.yaml")
@@ -44,6 +56,20 @@ def main(argv=None) -> int:
         except (ValueError, FileNotFoundError) as e:
             print(f"nikasham: {e}", file=sys.stderr); return 2
         return 1 if a.fail_under is not None and any(x < a.fail_under for x in scores) else 0
+    if a.cmd == "ai-ready":
+        from .readiness import check_documents
+        try:
+            rep = check_documents(a.data, [x for x in a.regions.split(",") if x], metadata=a.meta, policies=[x for x in a.policies.split(",") if x],
+                                  storage_region=a.storage_region, max_age_days=a.max_age_days, allowed=[x for x in a.allow.split(",") if x],
+                                  chunk_words=a.chunk_words, export=a.out)
+        except (ValueError, FileNotFoundError, OSError) as e:
+            print(f"nikasham: {e}", file=sys.stderr); return 2
+        if a.ready_chunks:
+            out = rep.ready_chunks(redact=a.redact)
+            if a.ready_chunks.endswith(".jsonl"): out.to_json(a.ready_chunks, orient="records", lines=True, force_ascii=False)
+            else: out.to_csv(a.ready_chunks, index=False)
+            print(f"\nwrote {len(out):,} chunks that are ready to index to {a.ready_chunks}")
+        return 1 if _gate(rep, a.fail_under, a.fail_on_severity) else 0
     if a.cmd == "rules":
         from .catalog import catalog
         print(catalog().to_string(index=False)); return 0
@@ -64,11 +90,15 @@ def main(argv=None) -> int:
               storage_region=a.storage_region, governance=gov)
     paths = rep.export(a.out, tuple(f for f in a.formats.split(",") if f))
     print(rep); [print(f"  {k}: {v}") for k, v in paths.items()]
-    bad = a.fail_under is not None and rep.score < a.fail_under
-    if a.fail_on_severity:
-        order = ["high", "critical"] if a.fail_on_severity == "high" else ["critical"]
+    return 1 if _gate(rep, a.fail_under, a.fail_on_severity) else 0
+
+
+def _gate(rep, fail_under, fail_on_severity) -> bool:
+    bad = fail_under is not None and rep.score < fail_under
+    if fail_on_severity:
+        order = ["high", "critical"] if fail_on_severity == "high" else ["critical"]
         bad = bad or any((not x.passed) and x.severity in order for x in rep.results)
-    return 1 if bad else 0
+    return bad
 
 
 if __name__ == "__main__":
