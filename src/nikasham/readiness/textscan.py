@@ -56,7 +56,7 @@ PERSONAL_PATTERNS: List[_Check] = [
     ("UK_NINO", re.compile(r"\b(?!BG|GB|NK|KN|TN|NT|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\d{2} ?\d{2} ?\d{2} ?[A-D]\b"),
      lambda t, m: _near(t, m.start(), r"\bNI\b|nino|national insurance", 60), "pattern+label"),
     ("PHONE", re.compile(r"(?<![\w+/])(?:\+\d{1,3}[ .-]?)?(?:\(\d{1,4}\)[ .-]?)?\d{2,5}(?:[ .-]?\d{2,5}){1,3}(?![\w/-])"),
-     lambda t, m: 9 <= len(_digits(m.group())) <= 15 and (m.group().startswith("+") or _near(t, m.start(), r"phone|mobile|\btel\b|call|whats\s?app|contact|cell|fax|sms")),
+     lambda t, m: 9 <= len(_digits(m.group())) <= 15 and (m.group().startswith("+") or _near(t, m.start(), r"phone|mobile|\btel\b|\bcall|whats\s?app|contact|\bcell|\bfax|\bsms")),
      "pattern+label"),
     ("IP_ADDRESS", re.compile(r"(?<![\d.])(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?!\.?\d)"),
      lambda t, m: _public_ip(m.group()) and not _near(t, m.start(), r"\b(?:v|ver|version|release|build)\.?\s*$", 12), "pattern"),
@@ -75,7 +75,7 @@ SECRET_PATTERNS: List[_Check] = [
      lambda t, m: not _placeholder(m.group().split("://", 1)[1].split("@")[0].split(":", 1)[1]), "pattern"),
     ("PASSWORD", re.compile(r"(?i)\b(?:password|passwd|pwd|passcode|secret|api[_ -]?key|access[_ -]?token|auth[_ -]?token|client[_ -]?secret)"
                             r"\b[\"']?\s*(?:is|=|:)\s*[\"']?([^\s\"'<>,;]{6,})"),
-     lambda t, m: not _placeholder(m.group(1)), "pattern+label"),
+     lambda t, m: not _placeholder(m.group(1)) and _credential_like(m.group(1)), "pattern+label"),
 ]
 
 _INJECTION = [
@@ -93,6 +93,11 @@ INJECTION_PATTERNS: List[_Check] = [("PROMPT_INJECTION", re.compile(p, re.I), No
 ]
 
 _PLACEHOLDER = re.compile(r"^(?:[*xX#•._-]+|<.*>|\{.*\}|\$\{.*\}|\[.*\]|%.*%|(?:your|my|the)[_-]?\w*|\w*(?:example|placeholder|redacted|changeme|password|secret|dummy|sample|here)\w*)$", re.I)
+
+
+def _credential_like(v: str) -> bool:
+    """'hunter22x' or 'Tr0ub4dor&3x' yes; 'required' or 'protected' (as in "a password is required") no."""
+    return bool(re.search(r"\d|[^\w\s]", v)) or len(v) >= 16
 
 
 def _placeholder(v: str) -> bool:

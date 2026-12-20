@@ -104,9 +104,9 @@ class DocumentReport(Report):
         if DOC not in df.columns or not len(df): return pd.DataFrame(columns=cols)
         pii: Dict[str, List[str]] = {}
         for d in self.ctx.detections: pii.setdefault(d.column, []).append(d.entity)
-        rows = []
+        rows = []; by_doc = dict(tuple(ci.groupby("document", sort=False)))
         for doc, r in df.groupby(DOC, sort=False):
-            c = ci[ci["document"] == doc]
+            c = by_doc.get(doc, ci.iloc[0:0])
             first = r.iloc[0]
             def get(k):
                 v = first.get(k) if k in r.columns else None

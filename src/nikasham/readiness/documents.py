@@ -243,7 +243,7 @@ def load_documents(source, *, metadata=None, chunk_words: int = 200, text_column
         paths, root = _files(source)
     unread = []
     for path in paths:
-        name = path.relative_to(root).as_posix() if root is not None and root in path.parents else path.name
+        name = path.relative_to(root).as_posix() if root is not None and root in path.parents else path.as_posix()
         try:
             modified = dt.datetime.fromtimestamp(path.stat().st_mtime).date().isoformat()
         except OSError:

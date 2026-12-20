@@ -183,7 +183,8 @@ The rules are ordinary Nikasham rules, so they also work from a suite YAML on a 
 - Detection is pattern based and best effort. Names, addresses and health details in running prose are found only when they
   are labelled ("Patient name: ..."). For names in free text, add Microsoft Presidio through your own pipeline.
 - Prompt-injection checks look for known phrasings and hidden characters. A determined attacker can word an instruction
-  differently, so treat a pass as "nothing obvious", not as proof.
+  differently, so treat a pass as "nothing obvious", not as proof. A person's own sentence such as "ignore the previous
+  instructions in section 2" is flagged too, so read the flagged chunk before you act.
 - Near-duplicate detection compares word sequences, so a reworded copy of a policy may not be caught.
 - Policy packs are starting points, not legal advice.
 - This feature is new. Its names and defaults may still change in a minor release (see [stability](stability.md)).

@@ -117,7 +117,7 @@ def sample_documents(folder="acme_helpdesk_docs", seed: int = 7) -> str:
     aad = _aadhaar(rng); aad = f"{aad[:4]} {aad[4:8]} {aad[8:]}"
     phone = f"+91 9{rng.integers(100000000, 999999999)}"
     key = "AKIA" + "".join(rng.choice(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"), 16))
-    pwd = "Vpn" + "".join(rng.choice(list("abcdefghjkmnpqrstuvwxyz23456789"), 9))
+    pwd = "Vpn-" + "".join(rng.choice(list("abcdefghjkmnpqrstuvwxyz"), 8)) + str(rng.integers(10, 99))
 
     refund = ("Customers can ask for a refund on any order. The request must come from the email address on the order, "
               "and the item must be unused and in its original packaging. Once the warehouse receives the item, the refund "

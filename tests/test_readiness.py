@@ -54,6 +54,7 @@ def test_scan_text_finds_types_and_never_values():
     "Internal host 10.0.0.12 and 192.168.1.5",               # private addresses
     "password: <your-password>", "api_key = ${API_KEY}", "password: ********",   # placeholders
     "Name: Refund policy", "Medical: see the benefits page", "Call us between 9 and 5 on weekdays",
+    "A password is required for every account", "Password: Required", "Recall order 1234567890 from the warehouse",
 ])
 def test_scan_text_does_not_cry_wolf(text):
     assert nk.scan_text(text) == []
