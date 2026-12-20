@@ -22,7 +22,7 @@ from .usecases import use_cases, register_use_case, UseCase
 from .plugins import load_plugins
 from .readiness import check_documents, load_documents, scan_text, redact_text, DocumentReport, document_rules
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = ["catalog", "Dataset", "AssetMeta", "ColumnMeta", "load_meta", "Suite", "run", "suggest_rules", "mask", "protect", "scan_pii",
            "load_pack", "available_packs", "packs_for_regions", "to_area", "baseline", "rules", "datasets", "adapters",
            "Report", "show", "check", "check_many", "history", "Workspace", "use_cases", "register_use_case", "UseCase", "load_plugins",

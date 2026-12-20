@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/somesh-morampalle/nikasham/main/docs/img/logo.svg" alt="Nikasham: the touchstone for your data" width="420"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/somesh-morampalle/nikasham/main/docs/img/logo.svg" alt="Nikasham: trusted data, ready for AI" width="440"></p>
 
 <p align="center">
 <a href="https://pypi.org/project/nikasham/"><img alt="PyPI" src="https://img.shields.io/pypi/v/nikasham"></a>
@@ -13,12 +13,12 @@
 
 **Data quality, governance and privacy checks in one small Python library, for tables and for the documents behind your AI assistants.** Point it at a table, get a score, a plain-language report, an interactive dashboard and an Excel list of test cases. It runs in Jupyter-style notebooks or on your laptop, and has adapters for Spark and Snowpark tables. It has not yet been tested on live Databricks, Microsoft Fabric or Snowflake.
 
-*Nikasham* comes from the Sanskrit *nikasha*, the touchstone that jewellers rub gold against to test it. Nikasham does that for your data: one call, one trust score, and a list of what to fix first.
+*Nikasham* comes from the Sanskrit *nikasha*, the touchstone that jewellers rub gold against to test it. Nikasham does that for your data and for the documents your AI assistants learn from: one call, one score, and a list of what to fix first.
 
 ## About Nikasham
 
 - **Simple first.** `nk.check("customers.csv")` needs no setup. It learns rules from the data, adds ones for your use case, and tells you the few problems that matter, each with a hint on how to fix it.
-- **Quality, governance and privacy in one score.** 27 quality rules, 7 governance rules and personal-data checks against 8 country policy packs. See the [rule gallery](docs/rules.md).
+- **Quality, governance and privacy in one score.** 27 quality rules, 7 governance rules, personal-data checks against 8 country policy packs, and 11 AI readiness rules for documents. See the [rule gallery](docs/rules.md).
 - **AI readiness for documents.** `nk.check_documents("kb/")` checks a knowledge base before it feeds a chatbot or RAG index: personal data, passwords and keys, hidden instructions aimed at the AI, stale and duplicate content, missing owners and labels. See [AI readiness](docs/ai-readiness.md).
 - **Reports people will open.** An interactive dashboard, an Excel list of test cases, CSV, JSON, Markdown and optional charts.
 - **Built not to break.** Odd tables, one broken rule or one bad table never stop a run.

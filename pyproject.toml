@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nikasham"
-version = "0.4.0"
+version = "0.5.0"
 description = "Data quality, governance and privacy checks with country policy packs, interactive reports and exports, plus AI readiness checks for documents before they feed a chatbot or RAG index. Works in Jupyter-style notebooks, with adapters for Spark and Snowpark tables."
 readme = "README.md"
 requires-python = ">=3.9"
