@@ -111,6 +111,7 @@ report.export("out")                            # html, xlsx, csv, json, md
 - **[Stability and extending](https://github.com/somesh-morampalle/nikasham/blob/main/docs/stability.md):** what stays stable, the deprecation policy, plugins and custom use cases.
 - **[Architecture](https://github.com/somesh-morampalle/nikasham/blob/main/docs/architecture.md):** diagrams of how `run()` works, the package layout, privacy checks, scoring and where Nikasham runs.
 - **[Quickstart notebook](https://github.com/somesh-morampalle/nikasham/blob/main/examples/quickstart.ipynb):** the whole flow on sample data.
+- **[End-to-end notebook](https://github.com/somesh-morampalle/nikasham/blob/main/examples/end_to_end.ipynb):** a longer walkthrough from a messy file to a fixed one: checks, privacy, use cases, custom rules, reports and comparing before and after.
 
 ## Install
 ```bash
